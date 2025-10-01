@@ -78,3 +78,21 @@ export PYTHONPATH="$PWD/src/app"
 poetry run pytest src/tests/integration -v
 ```
 
+## Локальная проверка кода
+Код можно проверить с помощью **Ruff** (лinter + formatter) и **mypy** (статическая типизация).
+
+### Проверка типов
+```bash
+poetry run mypy src
+```
+
+### Проверка стиля кода
+```bash
+poetry run ruff check src
+```
+
+### Автоматическое исправление (форматирование, сортировка импортов и др.)
+```bash
+poetry run ruff check --fix src
+poetry run ruff format src
+```

@@ -1,0 +1,56 @@
+image: python:3.12-slim
+
+stages:
+  - linting
+  - type-checking
+  - testing
+
+.base:
+  tags:
+    - docker
+  variables:
+    PROJECT_DIR: 'flow-selection-service'
+  before_script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH=$PWD/src
+    - pip install poetry
+    - poetry install --no-root
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - "**/*.py"
+        - "**/*.toml"
+        - "**/*.lock"
+        - "**/*.yml"
+      when: on_success
+    - changes:
+        - "**.md"
+      when: never
+    - when: never
+
+lint_job:
+  extends: .base
+  stage: linting
+  script:
+    - poetry run ruff check
+  
+type_job:
+  extends: .base
+  stage: type-checking
+  script:
+    - poetry run mypy src
+
+testing_job:
+  extends: .base
+  stage: testing
+  script:
+    - poetry run pytest --cov=app
+
+cache:
+  key:
+    files:
+      - poetry.lock
+    prefix: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - /root/.cache/pypoetry
+    - /root/.cache/pip

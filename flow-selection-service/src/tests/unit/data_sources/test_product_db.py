@@ -1,5 +1,5 @@
-import pytest
 from app.data_sources.product import DEFAULT_PRODUCTS
+
 
 def test_add_client(test_phone, test_repo):
     test_repo.add_client(test_phone)

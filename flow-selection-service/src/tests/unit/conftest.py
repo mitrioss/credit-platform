@@ -1,5 +1,7 @@
 import pytest
-from app.data_sources.product import ProductRepository, DEFAULT_PRODUCTS
+
+from app.data_sources.product import DEFAULT_PRODUCTS, ProductRepository
+
 
 @pytest.fixture
 def test_repo():

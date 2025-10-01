@@ -1,14 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
-from app.service import app
-from app.data_sources.product import product_repository, DEFAULT_PRODUCTS
 
+from app.service import app
 
 client = TestClient(app)
 
 def test_pioneer_client(expected_products):
     phone = '79123456789'
-    
+
     response = client.post('/api/v1/products/', json={'phone': phone})
     data = response.json()
 

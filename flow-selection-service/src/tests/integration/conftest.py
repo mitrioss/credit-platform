@@ -1,10 +1,10 @@
 import pytest
-from app.data_sources.product import ProductRepository, DEFAULT_PRODUCTS
 
+from app.data_sources.product import DEFAULT_PRODUCTS, ProductRepository
 
 test_product_repository = ProductRepository(products=DEFAULT_PRODUCTS)
 
-@pytest.fixture(scope="function", autouse=True)
+@pytest.fixture(autouse=True)
 def reset_product_repository():
     yield
     test_product_repository.known_phones.clear()
@@ -20,10 +20,10 @@ def repeater_client():
 def expected_products():
     return [
         {
-            "name": p.name,
-            "max_amount": p.max_amount,
-            "term_days": p.term_days,
-            "interest_rate_daily": str(p.interest_rate_daily),
+            'name': p.name,
+            'max_amount': p.max_amount,
+            'term_days': p.term_days,
+            'interest_rate_daily': str(p.interest_rate_daily),
         }
         for p in DEFAULT_PRODUCTS
     ]

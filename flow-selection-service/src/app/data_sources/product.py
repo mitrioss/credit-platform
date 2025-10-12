@@ -1,24 +1,24 @@
 from app.api.v1.schemas.product import Product
-
+from decimal import Decimal
 
 DEFAULT_PRODUCTS = [
     Product(
         name="Большой кредит",
         max_amount=500000,
         term_days=365,
-        interest_rate_daily=1.5
+        interest_rate_daily=Decimal('1.5')
     ),
     Product(
         name="Кредит поменьше",
         max_amount=200000,
         term_days=180,
-        interest_rate_daily=2.0
+        interest_rate_daily=Decimal('2.0')
     ),
         Product(
         name="Ваще маленький кредит",
         max_amount=100000,
         term_days=90,
-        interest_rate_daily=4.3
+        interest_rate_daily=Decimal('4.3')
     )
 ]
 

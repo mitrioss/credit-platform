@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Annotated
 from pydantic import BaseModel, Field
 
@@ -34,7 +35,7 @@ class Product(BaseModel):
     ]
 
     interest_rate_daily: Annotated[
-        float,
+        Decimal,
         Field(
             ge=0.01,
             le=100,

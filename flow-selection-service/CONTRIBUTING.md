@@ -36,13 +36,45 @@ poetry env activate
 source /ваш-путь-до-проекта/end2end-project/flow-selection-service/.venv/bin/activate
 ```
 
-4. Запустите сервис:
+4. Чтобы Uvicorn мог найти модуль service, добавьте путь к исходникам в PYTHONPATH
+```bash
+export PYTHONPATH="$PWD/src/app"
+```
+5. Запустите сервис:
 
 ```bash
 uvicorn service:app --reload
 ```
 
-5. Или вместо действий 2, 3, 4  (ручной активации) можно запускать команды через Poetry напрямую:
+6. Или вместо действий 2, 3, 4, 5  (ручной активации) можно запускать команды через Poetry напрямую:
 ```bash
+export PYTHONPATH="$PWD/src/app"
 poetry run uvicorn service:app --reload
 ```
+
+## Запуск тестов
+
+Для тестирования используется **pytest**.
+У сервиса есть как юнит-тесты, так и интеграционные.
+
+### Запуск всех тестов сервиса
+```bash
+cd flow-selection-service
+export PYTHONPATH="$PWD/src/app"
+poetry run pytest -v
+```
+
+### Только юнит-тесты:
+```bash
+cd flow-selection-service
+export PYTHONPATH="$PWD/src/app"
+poetry run pytest src/tests/unit -v
+```
+
+### Только интеграционные тесты:
+```bash
+cd flow-selection-service
+export PYTHONPATH="$PWD/src/app"
+poetry run pytest src/tests/integration -v
+```
+

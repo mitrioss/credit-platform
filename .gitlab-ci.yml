@@ -9,12 +9,9 @@ stages:
   tags:
     - docker
   variables:
-    PROJECT_DIR: 'flow-selection-service'
+    PYTHONPATH: ""
   before_script:
-    - cd $PROJECT_DIR
-    - export PYTHONPATH=$PWD/src
     - pip install poetry
-    - poetry install --no-root
   rules:
     - if: '$CI_COMMIT_BRANCH'
       changes:
@@ -28,22 +25,70 @@ stages:
       when: never
     - when: never
 
-lint_job:
+flow_selection_lint:
   extends: .base
   stage: linting
+  variables:
+    PROJECT_DIR: "services/flow_selection_service"
   script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
     - poetry run ruff check
-  
-type_job:
+
+flow_selection_type:
   extends: .base
   stage: type-checking
+  variables:
+    PROJECT_DIR: "services/flow_selection_service"
   script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
     - poetry run mypy src
 
-testing_job:
+flow_selection_test:
   extends: .base
   stage: testing
+  variables:
+    PROJECT_DIR: "services/flow_selection_service"
   script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run pytest --cov=app
+
+scoring_lint:
+  extends: .base
+  stage: linting
+  variables:
+    PROJECT_DIR: "services/scoring_service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run ruff check
+
+scoring_type:
+  extends: .base
+  stage: type-checking
+  variables:
+    PROJECT_DIR: "services/scoring_service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run mypy src
+
+scoring_test:
+  extends: .base
+  stage: testing
+  variables:
+    PROJECT_DIR: "services/scoring_service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
     - poetry run pytest --cov=app
 
 cache:
@@ -54,3 +99,4 @@ cache:
   paths:
     - /root/.cache/pypoetry
     - /root/.cache/pip
+    

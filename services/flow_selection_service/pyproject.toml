@@ -1,0 +1,111 @@
+[project]
+name = "flow_selection_service"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "mitrioss", email = "sapronov.dmitri19@yandex.com"}
+]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "^0.115.0"
+uvicorn = { extras = ["standard"], version = "^0.30.0" }
+common = {path = "../common"}
+
+[tool.poetry]
+packages = [{include = "app", from = "src"}]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.4.2"
+pytest-cov = "^7.0.0"
+ruff = "^0.13.2"
+mypy = "^1.18.2"
+black = "^25.9.0"
+isort = "^6.1.0"
+httpx = "^0.28.1"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+exclude = [
+    ".eggs",
+    ".git",
+    ".mypy_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".venv",
+    "__pypackages__",
+    "__pycache__",
+    "_build",
+    "build",
+    "dist",
+    "venv",
+    "tests"
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "B",
+    "C4",
+    "UP",
+    "ARG",
+    "SIM",
+    "RET",
+    "S",
+    "N",
+    "DTZ",
+    "ERA",
+    "PD",
+    "PGH",
+    "FLY",
+    "PIE",
+    "T20",
+    "PT",
+    "Q",
+    "RSE",
+    "RUF"
+]
+ignore = [
+    "B008",   # do not perform function calls in argument defaults
+    "S104"    # possible binding to all interfaces (for development server)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+multiline-quotes = "double"
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = ["src"]
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+strict_equality = true
+show_error_codes = true
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false

@@ -178,7 +178,6 @@ class BaseScoringService(ABC):
                           или None, если подходящих продуктов нет.
         """
         products_by_name: dict[str, Product] = {p.name: p for p in self.products}
-        best_score = None
         best_product = None
         best_score = -1
 

@@ -8,8 +8,8 @@
 
 | Сервис | Описание | Порт |
 |--------|---------|------|
-| [`flow-selection-service`](./flow-selection-service/) | Определяет тип клиента (новый / повторный) и возвращает доступные продукты |  |
-| [`scoring-service`](./scoring-service/) | Выполняет скоринг новых клиентов и подбирает лучший доступный продукт |  |
+| [`flow-selection-service`](./flow-selection-service/) | Определяет тип клиента (`pioneer`/`repeater`) и возвращает доступные продукты |  |
+| [`scoring-service`](./scoring-service/) | Выполняет скоринг клиентов и подбирает лучший доступный продукт для `pioneer` или `repeater` |  |
 | [`data-service`](./data-service/) | (в разработке) |  |
 
 ## 🚀 Быстрый старт

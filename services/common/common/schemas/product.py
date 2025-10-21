@@ -11,15 +11,14 @@ class Product(BaseModel):
             min_length=3,
             max_length=256,
             description='Название кредитного продукта',
-            examples=['Кредит на покупки', 'Экспресс-кредит'],
+            examples=['MicroLoan', 'PrimeCredit'],
         )
     ]
 
     max_amount: Annotated[
         int,
         Field(
-            ge=1000,
-            le=10_000_000,
+            ge=0,
             description='Максимальная сумма кредита в копейках',
             examples=[500000, 2000000],
         )

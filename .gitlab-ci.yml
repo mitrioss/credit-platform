@@ -45,6 +45,7 @@ flow_selection_type:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
     - poetry install --no-root
+    - export PYTHONPATH="$PWD/src:$PWD/../common"
     - poetry run mypy src
 
 flow_selection_test:
@@ -54,7 +55,7 @@ flow_selection_test:
     PROJECT_DIR: "services/flow_selection_service"
   script:
     - cd $PROJECT_DIR
-    - export PYTHONPATH="$PWD/src"
+    - export PYTHONPATH="$PWD/src:$PWD/../common"
     - poetry install --no-root
     - poetry run pytest --cov=app
 
@@ -62,7 +63,7 @@ scoring_lint:
   extends: .base
   stage: linting
   variables:
-    PROJECT_DIR: "services/scoring_service"
+    PROJECT_DIR: "services/scoring-service"
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
@@ -73,21 +74,22 @@ scoring_type:
   extends: .base
   stage: type-checking
   variables:
-    PROJECT_DIR: "services/scoring_service"
+    PROJECT_DIR: "services/scoring-service"
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
     - poetry install --no-root
+    - export PYTHONPATH="$PWD/src:$PWD/../common"
     - poetry run mypy src
 
 scoring_test:
   extends: .base
   stage: testing
   variables:
-    PROJECT_DIR: "services/scoring_service"
+    PROJECT_DIR: "services/scoring-service"
   script:
     - cd $PROJECT_DIR
-    - export PYTHONPATH="$PWD/src"
+    - export PYTHONPATH="$PWD/src:$PWD/../common"
     - poetry install --no-root
     - poetry run pytest --cov=app
 

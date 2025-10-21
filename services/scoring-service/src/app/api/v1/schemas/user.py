@@ -1,0 +1,56 @@
+from enum import Enum
+from typing import Annotated
+
+from common.schemas.product import Product
+from common.schemas.user import PhoneStr
+from pydantic import BaseModel, Field
+
+
+class EmploymentType(str, Enum):
+    freelance = 'freelance'
+    full_time = 'full_time'
+    jobless = 'jobless'
+
+
+class User(BaseModel):
+    phone: PhoneStr
+    age: Annotated[
+        int,
+        Field(
+            gt=0,
+            description='Возраст пользователя',
+            json_schema_extra={'examples': [26, 47]},
+        ),
+    ]
+    monthly_income: Annotated[
+        int,
+        Field(
+            ge=0,
+            description='Ежемесячный доход пользователя в рублях',
+            json_schema_extra={'examples': [100_000, 2_300_000]},
+        ),
+    ]
+    employment_type: Annotated[
+        EmploymentType,
+        Field(
+            description='Тип занятости пользователя',
+            json_schema_extra={'example': EmploymentType.full_time},
+        ),
+    ]
+    has_property: Annotated[
+        bool,
+        Field(
+            description='Наличие недвижимости у пользователя',  # noqa: RUF001
+            json_schema_extra={'example': True},
+        ),
+    ]
+
+
+class PioneerRequest(BaseModel):
+    user_data: User
+    products: list[Product]
+
+
+class RepeaterRequest(BaseModel):
+    phone: PhoneStr
+    products: list[Product]

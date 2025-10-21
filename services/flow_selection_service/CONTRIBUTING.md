@@ -1,80 +1,101 @@
-# Структура проекта
+# Локальный запуск flow-selection-service
 
-Проект состоит из **независимых микросервисов**. Каждый сервис:
-
-- Имеет свою папку: `flow-selection_service/`, `scoring_service/`, `data_service/` (в будущем появятся другин сервисы)
-- Содержит `pyproject.toml` с зависимостями
-- Имеет собственные `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`
-
-> 💡 Изменения в одном сервисе **не должны ломать другие**.
-
----
-
-## Локальный запуск flow-selection-service
-
-### Требования
+## Требования
 - Python ^3.12
 - [Poetry](https://python-poetry.org/)
 
-### Настройка
+## Проверка окружения
 
-1. Установите зависимости для нужного сервиса:
+Убедитесь, что у вас установлены все необходимые компоненты:
+```bash
+python --version  # Должен быть 3.12 или выше
+poetry --version
+```
+
+## Настройка
+
+### Есть два способа запуска сервиса:
+
+#### Способ 1: Быстрый старт через Poetry
+
+1. Установите зависимости в корне проекта:
 
 ```bash
-cd services/flow_selection_service
+cd /путь/к/end2end-project  # перейдите в корень проекта
 poetry install
 ```
 
+2. Настройте переменные окружения:
+
+```bash
+export PYTHONPATH="$PWD/src"
+```
+
+3. Запустите сервис:
+```bash
+poetry run uvicorn app.service:app --reload --port 8000
+```
+
+#### Способ 2: Через активацию виртуального окружения
+
+1. Установите зависимости:
+
+```bash
+cd /путь/к/end2end-project
+poetry install  
+```
 2. Активируйте виртуальное окружение:
 
 ```bash
-poetry env activate
-```
-3. После выполнения команда выдаст путь, который нужно выполнить:
-
-```bash
-source /ваш-путь-до-проекта/end2end-project/flow-selection-service/.venv/bin/activate
+poetry env activate # Выведет команду для активации окружения
+source /ваш-путь-до-проекта/end2end-project/.venv/bin/activate
 ```
 
-4. Чтобы Uvicorn мог найти модуль service, добавьте путь к исходникам в PYTHONPATH
-```bash
-export PYTHONPATH="$PWD/src/app"
-```
-5. Запустите сервис:
+3. Настройте переменные окружения:
 
 ```bash
-uvicorn service:app --reload
+export PYTHONPATH="$PWD/services/flow_selection_service/src"
 ```
 
-6. Или вместо действий 2, 3, 4, 5  (ручной активации) можно запускать команды через Poetry напрямую:
+4. Запустите сервис:
+
 ```bash
-export PYTHONPATH="$PWD/src/app"
-poetry run uvicorn service:app --reload
+uvicorn app.service:app --reload --port 8000
 ```
+### Проверка работоспособности
+
+После запуска проверьте:
+1. Swagger UI доступен по адресу: http://localhost:8000/docs
 
 ## Запуск тестов
 
 Для тестирования используется **pytest**.
 У сервиса есть как юнит-тесты, так и интеграционные.
 
+### Настройка
+1. Переходим в директорию микросервиса
+```bash
+cd services/scoring-service
+```
+
+2.  Активируйте виртуальное окружение:
+
+```bash
+export PYTHONPATH="$PWD/src"
+```
+
 ### Запуск всех тестов сервиса
 ```bash
-cd services/flow_selection_service
-export PYTHONPATH="$PWD/src/app"
 poetry run pytest -v
 ```
 
 ### Только юнит-тесты:
 ```bash
-cd services/flow_selection_service
-export PYTHONPATH="$PWD/src/app"
 poetry run pytest src/tests/unit -v
 ```
 
 ### Только интеграционные тесты:
 ```bash
-cd services/flow_selection_service
-export PYTHONPATH="$PWD/src/app"
 poetry run pytest src/tests/integration -v
 ```
 
@@ -94,5 +115,4 @@ poetry run ruff check src
 ### Автоматическое исправление (форматирование, сортировка импортов и др.)
 ```bash
 poetry run ruff check --fix src
-poetry run ruff format src
 ```

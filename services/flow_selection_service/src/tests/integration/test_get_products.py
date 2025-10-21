@@ -1,30 +1,32 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from common.types.flow import FlowType
 from app.service import app
 
 client = TestClient(app)
 
-def test_pioneer_client(expected_products, reset_product_repository):
+def test_pioneer_get_flow(test_client, pioneer_expected_products):
     phone = '79123456789'
 
-    response = client.post('/api/v1/products/', json={'phone': phone})
+    response = test_client.post('/api/v1/products/', json={'phone': phone})
     data = response.json()
 
     assert response.status_code == 200
-    assert data['flow_type'] == 'pioneer'
-    assert data['available_products'] == expected_products
+    assert data['flow_type'] == FlowType.pioneer
+    assert data['available_products'] == pioneer_expected_products
 
-def test_new_client_get_flow(repeater_client):
-    phone = repeater_client
+def test_repeater_get_flow(test_client, test_repo, repeater_expected_products):
+    phone = '79123456789'
+    test_repo.add_user(phone)
 
 
-    response = client.post('/api/v1/products/', json={'phone': phone})
+    response = test_client.post('/api/v1/products/', json={'phone': phone})
     data = response.json()
 
     assert response.status_code == 200
-    assert data['flow_type'] == 'repeater'
-    assert data['available_products'] == []
+    assert data['flow_type'] == FlowType.repeater
+    assert data['available_products'] == repeater_expected_products
 
 @pytest.mark.parametrize('phone', [
     '',

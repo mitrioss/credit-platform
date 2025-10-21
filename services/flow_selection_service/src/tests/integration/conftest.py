@@ -1,23 +1,33 @@
+from app.api.v1.routers.product import get_product_repository
+from fastapi.testclient import TestClient
 import pytest
 
-from app.data_sources.product import DEFAULT_PRODUCTS, ProductRepository
-
-test_product_repository = ProductRepository(products=DEFAULT_PRODUCTS)
-
-@pytest.fixture(autouse=True)
-def reset_product_repository():
-    yield
-    test_product_repository.known_phones.clear()
-    test_product_repository.products = list(DEFAULT_PRODUCTS)
+from app.data_sources.repositories.product_repository import (
+    PIONEER_DEFAULT_PRODUCTS,
+    REPEATER_DEFAULT_PRODUCTS,
+    ProductRepository
+)
+from app.service import app
 
 @pytest.fixture
-def repeater_client():
-    phone = '79123456789'
-    test_product_repository.known_phones.add(phone)
-    return phone
+def test_repo():
+    test_product_repository = ProductRepository(
+        pioneer_products=PIONEER_DEFAULT_PRODUCTS,
+        repeater_products=REPEATER_DEFAULT_PRODUCTS
+        )
+    return test_product_repository
 
 @pytest.fixture
-def expected_products():
+def test_client(test_repo):
+    app.dependency_overrides[get_product_repository] = lambda: test_repo
+
+    with TestClient(app) as client:
+        yield client
+
+    app.dependency_overrides.clear()
+
+@pytest.fixture
+def pioneer_expected_products():
     return [
         {
             'name': p.name,
@@ -25,5 +35,18 @@ def expected_products():
             'term_days': p.term_days,
             'interest_rate_daily': str(p.interest_rate_daily),
         }
-        for p in DEFAULT_PRODUCTS
+        for p in PIONEER_DEFAULT_PRODUCTS
     ]
+
+@pytest.fixture
+def repeater_expected_products():
+    return [
+        {
+            'name': p.name,
+            'max_amount': p.max_amount,
+            'term_days': p.term_days,
+            'interest_rate_daily': str(p.interest_rate_daily),
+        }
+        for p in REPEATER_DEFAULT_PRODUCTS
+    ]
+

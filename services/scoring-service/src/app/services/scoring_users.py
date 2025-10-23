@@ -2,23 +2,9 @@ from abc import ABC, abstractmethod
 from datetime import UTC, datetime, timedelta
 
 from common.schemas.product import Product
+from common.schemas.user import User
 from common.types.enums import EmploymentType
 
-from app.api.v1.schemas.user import User
-from common.types.enums import EmploymentType
-
-from app.api.v1.schemas.user import User
-
-from app.api.v1.schemas.user import EmploymentType, User
-from app.api.v1.schemas.user import EmploymentType, User
-
-from common.types.enums import EmploymentType
-
-from app.api.v1.schemas.user import User
-
-from common.types.enums import EmploymentType
-
-from app.api.v1.schemas.user import User
 from app.domain.loan_record import LoanRecord
 from app.services.scoring_rules import (
     AGE_RULES,
@@ -120,10 +106,10 @@ class BaseScoringService(ABC):
     EMPLOYMENT_RULES = EMPLOYMENT_RULES
     PROPERTY_SCORE = PROPERTY_SCORE
 
-    def __init__(self, user: User, products: list[Product]):
-        """Инициализирует сервис с пользователем и списком доступных продуктов."""
+    def __init__(self, user: User, given_products: list[Product]):
+        """Инициализирует сервис с пользователем и переданные продукты."""
         self.user = user
-        self.products = products
+        self.given_products = given_products
 
     @abstractmethod
     def auto_reject(self) -> bool:
@@ -191,7 +177,7 @@ class BaseScoringService(ABC):
             Product | None: Подходящий продукт с максимальным пороговым баллом
                           или None, если подходящих продуктов нет.
         """
-        products_by_name: dict[str, Product] = {p.name: p for p in self.products}
+        products_by_name: dict[str, Product] = {p.name: p for p in self.given_products}
         best_product = None
         best_score = -1
 
@@ -272,7 +258,7 @@ class RepeaterScoringService(BaseScoringService):
     def __init__(
         self,
         user: User,
-        products: list[Product],
+        given_products: list[Product],
         loan_records: list[LoanRecord]
     ):
         """Инициализация сервиса с историей займов.
@@ -282,7 +268,7 @@ class RepeaterScoringService(BaseScoringService):
             products (list[Product]): Список доступных продуктов.
             loan_records (list[LoanRecord]): История займов пользователя.
         """
-        super().__init__(user, products)
+        super().__init__(user, given_products)
         self.history_evaluator = LoanHistoryEvaluator(loan_records)
 
     def auto_reject(self) -> bool:

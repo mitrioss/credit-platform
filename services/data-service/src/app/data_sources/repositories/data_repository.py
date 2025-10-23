@@ -1,10 +1,11 @@
 from datetime import date
+from decimal import Decimal
 
+from common.schemas.loan import LoanEntry, LoanEntryUpdate
+from common.schemas.profile import Profile
 from common.types.enums import EmploymentType, ProductNameType, StatusType
 
-from app.api.v1.schemas.loan_entry import LoanEntry, LoanEntryUpdate
-from app.api.v1.schemas.profile import Profile
-from app.services.exceptions import DataConflictError
+from app.services.exceptions import DataConflictError, DataNotFoundError
 
 
 class DataRepository:
@@ -55,11 +56,13 @@ class DataRepository:
     async def create_user(self, phone: str, profile: Profile) -> None:
         """Создаёт нового пользователя.
 
-        Выбрасывает исключение ValueError, если пользователь с таким номером
+        Выбрасывает исключение DataConflictError, если пользователь с таким номером
         телефона уже существует.
         """
         if await self._find_user_id_by_phone(phone) is not None:
-            raise ValueError(f'Пользователь с номером телефона {phone} уже существует')
+            raise DataConflictError(
+                f'Пользователь с номером телефона {phone} уже существует'
+            )
 
         user_id = self.next_id
         self.data_user[user_id] = (phone, profile)
@@ -70,13 +73,15 @@ class DataRepository:
         """Создаёт новую запись о кредите.
 
         Проверяет уникальность loan_id для данного пользователя.
-        Выбрасывает исключение ValueError, если пользователь не найден.
+        Выбрасывает исключение DataNotFoundError, если пользователь не найден.
         Выбрасывает исключение DataConflictError, если запись с таким loan_id
         уже существует.
         """
         user_id = await self._find_user_id_by_phone(phone)
         if user_id is None:
-            raise ValueError(f'Пользователь с номером телефона {phone} не найден')
+            raise DataNotFoundError(
+                f'Пользователь с номером телефона {phone} не найден'
+            )
 
         for existing_loan_entry in self.history[user_id]:
             if existing_loan_entry.loan_id == loan_entry.loan_id:
@@ -90,13 +95,13 @@ class DataRepository:
     async def update_user(self, phone: str, profile: Profile) -> None:
         """Обновляет профиль пользователя.
 
-        Выбрасывает исключение ValueError, если пользователь не найден.
+        Выбрасывает исключение DataNotFoundError, если пользователь не найден.
         """
         user_id = await self._find_user_id_by_phone(phone)
         if user_id is not None:
             self.data_user[user_id] = (phone, profile)
             return
-        raise ValueError(f'Пользователь с номером телефона {phone} не найден')
+        raise DataNotFoundError(f'Пользователь с номером телефона {phone} не найден')
 
     async def update_loan_entry(
         self, phone: str, loan_entry_update: LoanEntryUpdate
@@ -108,12 +113,14 @@ class DataRepository:
         частично обновлять только те поля, которые явно переданы в loan_entry_update.
         Остальные поля исходной записи сохраняются без изменений.
 
-        Выбрасывает исключение ValueError, если пользователь не найден
+        Выбрасывает исключение DataNotFoundError, если пользователь не найден
         или запись займа с указанным loan_id не существует.
         """
         user_id = await self._find_user_id_by_phone(phone)
         if user_id is None:
-            raise ValueError(f'Пользователь с номером телефона {phone} не найден')
+            raise DataNotFoundError(
+                f'Пользователь с номером телефона {phone} не найден'
+            )
 
         for existing_loan_id, existing_loan_entry in enumerate(self.history[user_id]):
             if existing_loan_entry.loan_id == loan_entry_update.loan_id:
@@ -123,7 +130,7 @@ class DataRepository:
                 self.history[user_id][existing_loan_id] = updated_entry
                 return
 
-        raise ValueError(
+        raise DataNotFoundError(
             f'Запись с loan_id {loan_entry_update.loan_id} не найдена '
             f'для пользователя с номером телефона {phone}'
         )
@@ -147,6 +154,7 @@ async def populate_repository(user_repository: DataRepository) -> None:
         amount=1000000,
         issue_date=date(2025, 1, 1),
         term_days=30,
+        interest_rate_daily = Decimal('10.5'),
         status=StatusType.open,
         close_date=None,
     )
@@ -156,6 +164,7 @@ async def populate_repository(user_repository: DataRepository) -> None:
         amount=5000000,
         issue_date=date(2025, 2, 15),
         term_days=90,
+        interest_rate_daily = Decimal('10.5'),
         status=StatusType.closed,
         close_date=date(2025, 5, 15),
     )
@@ -175,6 +184,7 @@ async def populate_repository(user_repository: DataRepository) -> None:
         amount=5000000,
         issue_date=date(2025, 2, 15),
         term_days=90,
+        interest_rate_daily = Decimal('10.5'),
         status=StatusType.closed,
         close_date=date(2025, 5, 15),
     )

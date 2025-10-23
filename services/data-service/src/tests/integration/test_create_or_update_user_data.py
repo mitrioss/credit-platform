@@ -3,13 +3,13 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_create_profile_and_loan_entry(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_loan_entry
 ):
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -17,8 +17,8 @@ async def test_create_profile_and_loan_entry(
             'loan_entry': test_loan_entry.model_dump(mode='json')
         }
     )
-    stored_profile = await test_repo.get_user_by_phone(test_phone)
-    stored_loan_entries = await test_repo.get_history_by_phone(test_phone)
+    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
+    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
 
     assert response.status_code == 201
     assert stored_profile == test_profile
@@ -26,18 +26,18 @@ async def test_create_profile_and_loan_entry(
 
 @pytest.mark.asyncio
 async def test_update_profile_and_loan_entry(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_profile_updated,
     test_loan_entry,
     test_loan_entry_updated
 ):
-    await test_repo.create_user(test_phone, test_profile)
-    await test_repo.create_loan_entry(test_phone, test_loan_entry)
+    await real_data_repository.create_user(test_phone, test_profile)
+    await real_data_repository.create_loan_entry(test_phone, test_loan_entry)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -45,8 +45,8 @@ async def test_update_profile_and_loan_entry(
             'loan_entry': test_loan_entry_updated.model_dump(mode='json')
         }
     )
-    stored_profile = await test_repo.get_user_by_phone(test_phone)
-    stored_loan_entries = await test_repo.get_history_by_phone(test_phone)
+    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
+    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
 
     assert response.status_code == 200
     assert stored_profile == test_profile_updated
@@ -55,83 +55,87 @@ async def test_update_profile_and_loan_entry(
     assert stored_loan_entries[0].close_date == test_loan_entry_updated.close_date
 
 @pytest.mark.asyncio
-async def test_create_profile_success(test_client, test_repo, test_phone, test_profile):
-    response = await test_client.put(
+async def test_create_profile_success(
+    async_test_client,
+    real_data_repository,
+    test_phone, test_profile
+):
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
             'profile': test_profile.model_dump()
         }
     )
-    stored_profile = await test_repo.get_user_by_phone(test_phone)
+    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
 
     assert response.status_code == 201
     assert stored_profile == test_profile
 
 @pytest.mark.asyncio
 async def test_update_profile_success(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_profile_updated
 ):
-    await test_repo.create_user(test_phone, test_profile)
+    await real_data_repository.create_user(test_phone, test_profile)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
             'profile': test_profile_updated.model_dump()
         }
     )
-    stored_profile = await test_repo.get_user_by_phone(test_phone)
+    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
 
     assert response.status_code == 200
     assert stored_profile == test_profile_updated
 
 @pytest.mark.asyncio
 async def test_create_loan_entry_success(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_loan_entry
 ):
-    await test_repo.create_user(test_phone, test_profile)
+    await real_data_repository.create_user(test_phone, test_profile)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
             'loan_entry': test_loan_entry.model_dump(mode='json')
         }
     )
-    stored_loan_entries = await test_repo.get_history_by_phone(test_phone)
+    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
 
     assert response.status_code == 200
     assert stored_loan_entries == [test_loan_entry]
 
 @pytest.mark.asyncio
 async def test_update_loan_entry_success(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_loan_entry,
     test_loan_entry_updated
 ):
-    await test_repo.create_user(test_phone, test_profile)
-    await test_repo.create_loan_entry(test_phone, test_loan_entry)
+    await real_data_repository.create_user(test_phone, test_profile)
+    await real_data_repository.create_loan_entry(test_phone, test_loan_entry)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
             'loan_entry': test_loan_entry_updated.model_dump(mode='json')
         }
     )
-    stored_loan_entries = await test_repo.get_history_by_phone(test_phone)
+    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
 
     assert response.status_code == 200
     assert stored_loan_entries[0].loan_id == test_loan_entry_updated.loan_id
@@ -140,10 +144,10 @@ async def test_update_loan_entry_success(
 
 @pytest.mark.asyncio
 async def test_create_or_update_user_data_user_no_data(
-    test_client,
+    async_test_client,
     test_phone,
     ):
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={'phone': test_phone}
     )
@@ -152,11 +156,11 @@ async def test_create_or_update_user_data_user_no_data(
 
 @pytest.mark.asyncio
 async def test_create_loan_entry_user_not_found(
-    test_client,
+    async_test_client,
     test_phone,
     test_loan_entry
     ):
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -168,12 +172,12 @@ async def test_create_loan_entry_user_not_found(
 
 @pytest.mark.asyncio
 async def test_update_loan_entry_user_not_found(
-    test_client,
+    async_test_client,
     test_phone,
     test_loan_entry_updated
     ):
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -185,16 +189,16 @@ async def test_update_loan_entry_user_not_found(
 
 @pytest.mark.asyncio
 async def test_create_loan_entry_conflict(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_loan_entry
     ):
-    await test_repo.create_user(test_phone, test_profile)
-    await test_repo.create_loan_entry(test_phone, test_loan_entry)
+    await real_data_repository.create_user(test_phone, test_profile)
+    await real_data_repository.create_loan_entry(test_phone, test_loan_entry)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -206,15 +210,15 @@ async def test_create_loan_entry_conflict(
 
 @pytest.mark.asyncio
 async def test_update_loan_entry_not_found(
-    test_client,
-    test_repo,
+    async_test_client,
+    real_data_repository,
     test_phone,
     test_profile,
     test_loan_entry_updated
 ):
-    await test_repo.create_user(test_phone, test_profile)
+    await real_data_repository.create_user(test_phone, test_profile)
 
-    response = await test_client.put(
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={
             'phone': test_phone,
@@ -235,8 +239,8 @@ async def test_update_loan_entry_not_found(
     pytest.param('7abcdefghij', id='letters_in_phone')
     ]
 )
-async def test_get_user_data_validation_error(test_client, invalid_phone):
-    response = await test_client.put(
+async def test_get_user_data_validation_error(async_test_client, invalid_phone):
+    response = await async_test_client.put(
         '/api/v1/user-data',
         json={'phone': invalid_phone}
     )

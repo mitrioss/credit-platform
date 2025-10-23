@@ -2,10 +2,15 @@ import pytest
 
 
 @pytest.mark.asyncio
-async def test_get_user_data(test_client, test_repo, test_phone, test_profile):
-    await test_repo.create_user(test_phone, test_profile)
+async def test_get_user_data(
+    async_test_client,
+    real_data_repository,
+    test_phone,
+    test_profile
+):
+    await real_data_repository.create_user(test_phone, test_profile)
 
-    response = await test_client.get(f'/api/v1/user-data?phone={test_phone}')
+    response = await async_test_client.get(f'/api/v1/user-data?phone={test_phone}')
     assert response.status_code == 200
 
     data = response.json()
@@ -13,8 +18,8 @@ async def test_get_user_data(test_client, test_repo, test_phone, test_profile):
     assert data['profile'] == test_profile.model_dump()
 
 @pytest.mark.asyncio
-async def test_get_user_data_not_found(test_client, test_phone):
-    response = await test_client.get(f'/api/v1/user-data?phone={test_phone}')
+async def test_get_user_data_not_found(async_test_client, test_phone):
+    response = await async_test_client.get(f'/api/v1/user-data?phone={test_phone}')
     assert response.status_code == 404
     assert response.json()['detail'] == (
         f'Пользователь с номером {test_phone} не найден'
@@ -31,6 +36,6 @@ async def test_get_user_data_not_found(test_client, test_phone):
     pytest.param('7abcdefghij', id='letters_in_phone')
     ]
 )
-async def test_get_user_data_validation_error(test_client, invalid_phone):
-    response = await test_client.get(f'/api/v1/user-data?phone={invalid_phone}')
+async def test_get_user_data_validation_error(async_test_client, invalid_phone):
+    response = await async_test_client.get(f'/api/v1/user-data?phone={invalid_phone}')
     assert response.status_code == 422

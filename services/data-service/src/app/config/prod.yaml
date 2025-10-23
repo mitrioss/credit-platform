@@ -1,0 +1,9 @@
+app:
+  host: "0.0.0.0"
+  port: 8002
+  debug: false
+  title: "data-service"
+  version: "0.1.0"
+
+storage:
+  type: "in-memory"

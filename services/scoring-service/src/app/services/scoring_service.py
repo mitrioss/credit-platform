@@ -1,28 +1,29 @@
+from common.exceptions.exception import UserNotFoundError
 from common.schemas.product import Product
+from common.schemas.user import User
 
 from app.api.v1.schemas.decision import DecisionResponse, DecisionType
-from app.api.v1.schemas.user import User
-from app.data_sources.protocols.user_repository_protocol import UserRepositoryProtocol
+from app.data_sources.protocols.repository import DataRepositoryProtocol
 from app.services.scoring_users import PioneerScoringService, RepeaterScoringService
-
-
-class UserNotFoundError(Exception):
-    """Исключение, выбрасываемое когда пользователь не найден или не создан."""
 
 
 class ScoringService:
     """Верхний слой — управляет скорингом и операциями с репозиторием.
 
     Args:
-        user_repository (UserRepositoryProtocol): Реализация протокола доступа к
+        repository (DataRepositoryProtocol): Реализация протокола доступа к
             данным пользователей.
     """
 
-    def __init__(self, user_repository: UserRepositoryProtocol):
+    def __init__(self, repository: DataRepositoryProtocol):
         """Инициализирует сервис скоринга с конкретным репозиторием."""
-        self.user_repository = user_repository
+        self.repository = repository
 
-    def pioneer_scoring(self, user: User, products: list[Product]) -> DecisionResponse:
+    async def pioneer_scoring(
+            self, user:
+            User, products:
+            list[Product]
+    ) -> DecisionResponse:
         """Выполняет скоринг для новых пользователей (pioneer).
 
         Алгоритм:
@@ -49,15 +50,20 @@ class ScoringService:
         if not product:
             return DecisionResponse(decision=DecisionType.rejected)
 
-        user_id = self.user_repository.add_user(user)
-        user_obj = self.user_repository.get_user_by_id(user_id)
-        if user_obj is None:
+        await self.repository.add_user(user)
+        user_data = await self.repository.get_user_data(user.phone)
+        if user_data is None:
             raise UserNotFoundError('Ошибка при создании пользователя')
 
-        self.user_repository.add_loan_record(user_obj, product)
+        user, _ = user_data
+        await self.repository.add_loan_record(user, product)
         return DecisionResponse(decision=DecisionType.accepted, product=product)
 
-    def repeater_scoring(self, phone: str, products: list[Product]) -> DecisionResponse:
+    async def repeater_scoring(
+            self,
+            phone: str,
+            products: list[Product]
+    ) -> DecisionResponse:
         """Выполняет скоринг для повторных пользователей (repeater).
 
         Алгоритм:
@@ -76,16 +82,16 @@ class ScoringService:
         Raises:
             UserNotFoundError: Если пользователь по телефону не найден.
         """
-        user = self.user_repository.get_user_by_phone(phone)
-        if not user:
+        user_data = await self.repository.get_user_data(phone)
+        if not user_data:
             raise UserNotFoundError('Пользователь не найден')
 
-        loan_records = self.user_repository.get_user_loan_records_by_phone(phone)
+        user, loan_records = user_data
         scorer = RepeaterScoringService(user, products, loan_records)
         product = scorer.score()
 
         if not product:
             return DecisionResponse(decision=DecisionType.rejected)
 
-        self.user_repository.add_loan_record(user, product)
+        await self.repository.add_loan_record(user, product)
         return DecisionResponse(decision=DecisionType.accepted, product=product)

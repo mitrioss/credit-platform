@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.exceptions import DataConflictError
+from app.services.exceptions import DataConflictError, DataNotFoundError
 
 
 @pytest.mark.asyncio
@@ -16,7 +16,7 @@ async def test_create_user_conflict(test_repo, test_phone, test_profile):
     await test_repo.create_user(test_phone, test_profile)
 
     with pytest.raises(
-        ValueError,
+        DataConflictError,
         match=(f'Пользователь с номером телефона {test_phone}'f' уже существует')
     ):
         await test_repo.create_user(test_phone, test_profile)
@@ -59,7 +59,7 @@ async def test_create_loan_entry_user_not_found(
     test_loan_entry
     ):
     with pytest.raises(
-        ValueError,
+        DataNotFoundError,
         match=f'Пользователь с номером телефона {test_phone} не найден'):
         await test_repo.create_loan_entry(test_phone, test_loan_entry)
 
@@ -92,7 +92,7 @@ async def test_update_loan_entry_not_found(
     await test_repo.create_user(test_phone, test_profile)
 
     with pytest.raises(
-        ValueError,
+        DataNotFoundError,
         match=(
             f'Запись с loan_id {test_loan_entry_updated.loan_id}'
             f' не найдена для пользователя с номером телефона {test_phone}')
@@ -106,7 +106,7 @@ async def test_update_loan_entry_user_not_found(
     test_loan_entry_updated
     ):
     with pytest.raises(
-        ValueError,
+        DataNotFoundError,
         match=f'Пользователь с номером телефона {test_phone} не найден'
     ):
         await test_repo.update_loan_entry(test_phone, test_loan_entry_updated)

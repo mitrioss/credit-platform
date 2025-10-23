@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from app.api.v1.schemas.loan_entry import LoanEntry, LoanEntryUpdate
-from app.api.v1.schemas.profile import Profile
+from common.schemas.loan import LoanEntry, LoanEntryUpdate
+from common.schemas.profile import Profile
 
 
 class UserRepositoryProtocol(Protocol):

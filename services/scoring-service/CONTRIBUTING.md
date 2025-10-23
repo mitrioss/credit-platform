@@ -39,6 +39,7 @@ export PYTHONPATH="$PWD/src"
 4. Запустите сервис:
 ```bash
 poetry run uvicorn app.service:app --reload --port 8001
+poetry run python src/app/service.py -c src/app/config/dev.yaml
 ```
 
 #### Способ 2: Через активацию виртуального окружения
@@ -67,6 +68,7 @@ export PYTHONPATH="$PWD/services/scoring-service/src"
 
 ```bash
 uvicorn app.service:app --reload --port 8001
+poetry run python src/app/service.py -c src/app/config/dev.yaml
 ```
 ### Проверка работоспособности
 

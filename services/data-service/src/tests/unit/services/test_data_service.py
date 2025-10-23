@@ -1,6 +1,6 @@
 import pytest
+from common.schemas.user_data_request import UserDataRequest
 
-from app.api.v1.schemas.user_data import UserDataRequest
 from app.services.exceptions import DataConflictError, DataNotFoundError
 
 
@@ -318,12 +318,16 @@ async def test_create_loan_entry_conflict(
 @pytest.mark.asyncio
 async def test_update_loan_entry_not_found(
     test_service,
-    test_repo,
+    mock_repo,
     test_phone,
     test_profile,
     test_loan_entry_updated
     ):
-    await test_repo.create_user(test_phone, test_profile)
+    mock_repo.get_user_by_phone.return_value = test_profile
+    mock_repo.update_loan_entry.side_effect = DataNotFoundError(
+        f'Запись с loan_id {test_loan_entry_updated.loan_id} не найдена '
+        f'для пользователя с номером телефона {test_phone}'
+    )
     user_data = UserDataRequest(
         phone=test_phone,
         profile=test_profile,

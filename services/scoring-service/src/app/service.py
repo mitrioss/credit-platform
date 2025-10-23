@@ -1,16 +1,93 @@
+import argparse
+import logging
+import sys
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from functools import partial
+from typing import TypedDict
+
+import httpx
+import uvicorn
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
 
-from app.api.v1.routers.scoring_router import scoring_router
-
-app = FastAPI(
-    title='Scoring service',
-)
-
-
-@app.get('/')
-async def home_page() -> RedirectResponse:
-    return RedirectResponse(url='/docs')
+from app.api.v1.routers.scoring import scoring_router
+from app.clients.data_service_client import DataServiceClient
+from app.config.config import Config
+from app.data_sources.repositories.data_service_repository import DataServiceRepository
+from app.services.scoring_service import ScoringService
 
 
-app.include_router(scoring_router)
+class State(TypedDict):
+    data_client: DataServiceClient
+    data_service_repository: DataServiceRepository
+    scoring_service: ScoringService
+
+@asynccontextmanager
+async def lifespan(
+    app: FastAPI,  #noqa: ARG001
+    config: Config
+) -> AsyncGenerator[dict[str, object], None]:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(config.api.timeout)) as session:
+        data_service_client = DataServiceClient(
+            base_url=config.api.data_service_url,
+            timeout=config.api.timeout,
+            retries=config.api.retries,
+            retry_delay=config.api.retry_delay,
+            session=session
+        )
+
+        data_service_repository = DataServiceRepository(
+            data_service_client=data_service_client
+        )
+
+        scoring_service = ScoringService(repository=data_service_repository)
+
+        yield {
+            'data_service_client': data_service_client,
+            'data_service_repository': data_service_repository,
+            'scoring_service': scoring_service,
+        }
+
+def create_app(config: Config) -> FastAPI:
+    partial_lifespan = partial(lifespan, config=config)
+    app = FastAPI(
+        title=config.app.title,
+        version=config.app.version,
+        debug=config.app.debug,
+        lifespan=partial_lifespan,
+    )
+
+    app.include_router(scoring_router)
+
+    return app
+
+def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+
+    parser = argparse.ArgumentParser()
+    parser .add_argument(
+        '-c',
+        '--config',
+        type=str,
+        required=True,
+        help='Path to configuration file',
+    )
+    options, _ = parser.parse_known_args(sys.argv[1:])
+
+    config = Config.from_yaml(options.config)
+
+    app = create_app(config)
+
+    uvicorn.run(
+        app,
+        host=config.app.host,
+        port=config.app.port,
+        access_log=True,
+        log_config=None,
+    )
+
+if __name__ == '__main__':
+    main()

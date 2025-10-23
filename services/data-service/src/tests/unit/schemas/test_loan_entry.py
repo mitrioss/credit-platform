@@ -1,10 +1,10 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
+from common.schemas.loan import LoanEntry
 from common.types.enums import ProductNameType, StatusType
 from pydantic import ValidationError
-
-from app.api.v1.schemas.loan_entry import LoanEntry
 
 
 def test_open_loan_entry_valid(test_loan_entry):
@@ -20,6 +20,7 @@ def test_status_open_with_close_date_invalid():
             amount=50_000_00,
             issue_date=date(2025, 9, 1),
             term_days=15,
+            interest_rate_daily = Decimal('14.6'),
             status=StatusType.open,
             close_date=date(2025, 9, 16),
         )
@@ -34,6 +35,7 @@ def test_status_closed_without_close_date_invalid():
             amount=75_000_00,
             issue_date=date(2025, 8, 1),
             term_days=10,
+            interest_rate_daily = Decimal('14.6'),
             status=StatusType.closed,
             close_date=None,
         )
@@ -47,6 +49,7 @@ def test_status_closed_with_close_date_valid():
         amount=120_000_00,
         issue_date=date(2025, 7, 1),
         term_days=20,
+        interest_rate_daily = Decimal('14.6'),
         status=StatusType.closed,
         close_date=date(2025, 7, 21),
     )

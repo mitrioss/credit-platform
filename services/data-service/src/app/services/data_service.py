@@ -1,6 +1,9 @@
-from app.api.v1.schemas.loan_entry import LoanEntry, LoanEntryUpdate
-from app.api.v1.schemas.profile import Profile
-from app.api.v1.schemas.user_data import UserDataRequest, UserDataResponse
+
+from common.schemas.loan import LoanEntry, LoanEntryUpdate
+from common.schemas.profile import Profile
+from common.schemas.user_data_request import UserDataRequest
+
+from app.api.v1.schemas.user_data import UserDataResponse
 from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
 from app.services.exceptions import DataConflictError, DataNotFoundError
 
@@ -20,6 +23,7 @@ class DataService:
 
     def __init__(self, data_repository: UserRepositoryProtocol):
         self.data_repository = data_repository
+        self.loan_counter = 0
 
     async def get_user_data_by_phone(self, phone: str) -> UserDataResponse:
         """Возвращает данные пользователя и историю займов по номеру телефона.
@@ -95,51 +99,22 @@ class DataService:
         created_new_user: bool,
     ) -> None:
         """Создаёт или обновляет запись о кредите пользователя.
+
         Raises:
-            DataNotFoundError: Если пользователь не найден при обновлении.
+            DataNotFoundError: Если пользователь или запись не найдены при обновлении.
+            DataConflictError: Если создается запись с уже существующим loan_id.
         """
         if not user and not created_new_user:
             raise DataNotFoundError(f'Пользователь с номером {phone} не найден')
-
-        if isinstance(loan_entry, LoanEntryUpdate):
-            await self._update_loan_entry(phone, loan_entry)
-        else:
-            await self._create_loan_entry(phone, loan_entry)
-
-    async def _create_loan_entry(self, phone: str, loan_entry: LoanEntry) -> None:
-        """Создаёт новую запись о кредите.
-
-        Raises:
-            DataConflictError: Если запись с таким loan_id уже существует.
-        """
         try:
+            if isinstance(loan_entry, LoanEntryUpdate):
+                await self.data_repository.update_loan_entry(phone, loan_entry)
+                return
             await self.data_repository.create_loan_entry(phone, loan_entry)
+            return
+
         except DataConflictError as e:
             raise DataConflictError(str(e)) from e
 
-    async def _update_loan_entry(
-        self, phone: str, loan_entry_update: LoanEntryUpdate
-    ) -> None:
-        """Обновляет существующую запись о кредите.
-
-        Raises:
-            DataNotFoundError: Если запись с указанным loan_id не найдена.
-        """
-        history = await self.data_repository.get_history_by_phone(phone)
-        for existing_entry in history:
-            if existing_entry.loan_id == loan_entry_update.loan_id:
-                try:
-                    await self.data_repository.update_loan_entry(
-                        phone, loan_entry_update
-                    )
-                except ValueError as e:
-                    raise DataNotFoundError(
-                        f'Запись с loan_id {loan_entry_update.loan_id} не найдена'
-                        f' для пользователя с номером телефона {phone}'
-                    ) from e
-                break
-        else:
-            raise DataNotFoundError(
-                f'Запись с loan_id {loan_entry_update.loan_id} не найдена'
-                f' для пользователя с номером телефона {phone}'
-            )
+        except DataNotFoundError as e:
+            raise DataNotFoundError(str(e)) from e

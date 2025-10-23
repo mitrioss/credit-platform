@@ -29,7 +29,7 @@ flow_selection_lint:
   extends: .base
   stage: linting
   variables:
-    PROJECT_DIR: "services/flow_selection_service"
+    PROJECT_DIR: "services/flow-selection-service"
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
@@ -40,7 +40,7 @@ flow_selection_type:
   extends: .base
   stage: type-checking
   variables:
-    PROJECT_DIR: "services/flow_selection_service"
+    PROJECT_DIR: "services/flow-selection-service"
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
@@ -51,7 +51,7 @@ flow_selection_test:
   extends: .base
   stage: testing
   variables:
-    PROJECT_DIR: "services/flow_selection_service"
+    PROJECT_DIR: "services/flow-selection-service"
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"

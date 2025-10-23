@@ -302,7 +302,7 @@ files = [
 
 [[package]]
 name = "common"
-version = "0.1.3"
+version = "0.1.2"
 description = "Общие схемы и модели"
 optional = false
 python-versions = ">=3.12"

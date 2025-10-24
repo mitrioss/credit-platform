@@ -1,74 +1,124 @@
 import pytest
-from common.exceptions.exception import UserNotFoundError
-
-from app.api.v1.schemas.decision import DecisionType
-
-
-@pytest.mark.asyncio
-@pytest.mark.asyncio
-async def test_pioneer_scoring_accepted(mocker, test_service, mock_repo, test_user, products_list):
-    """Проверяет успешный скоринг для нового пользователя."""
-    test_user.age = 26
-    mock_repo.add_user = mocker.AsyncMock()
-    mock_repo.add_loan_record = mocker.AsyncMock()
-    mock_repo.get_user_data = mocker.AsyncMock(return_value=(test_user, []))
-
-    result = await test_service.pioneer_scoring(test_user, products_list)
-
-    assert result.decision == DecisionType.accepted
-    assert result.product is not None
-
-    mock_repo.add_user.assert_called_once_with(test_user)
-    mock_repo.add_loan_record.assert_called_once()
+from common.exceptions.exception import (
+    ClientConnectionError,
+    ClientHttpError,
+    DataServiceUnavailableError,
+    UserNotFoundError,
+)
 
 
 @pytest.mark.asyncio
-async def test_pioneer_scoring_rejected(mocker, test_service, mock_repo, test_user, products_list):
-    """Проверяет отклонение скоринга при слишком маленьком возрасте."""
-    test_user.age = 17
-    mock_repo.add_user = mocker.AsyncMock()
-    mock_repo.add_loan_record = mocker.AsyncMock()
-    mock_repo.get_user_data = mocker.AsyncMock(return_value=(test_user, []))
+async def test_get_user_data_success(mocker, data_service_client):
+    mocker.patch.object(
+        data_service_client,
+        'get',
+        return_value={'phone': '79990000001'}
+    )
 
-    result = await test_service.pioneer_scoring(test_user, products_list)
+    result = await data_service_client.get_user_data('79990000001')
 
-    assert result.decision == DecisionType.rejected
-    assert result.product is None
-
-    mock_repo.add_user.assert_not_called()
-    mock_repo.add_loan_record.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_repeater_scoring_success_and_reject(
-    mocker,
-    test_service,
-    mock_repo,
-    test_user,
-    products_list
-):
-    mock_repo.add_loan_record = mocker.AsyncMock()
-
-    mock_repo.get_user_data = mocker.AsyncMock(return_value=(test_user, []))
-    result = await test_service.repeater_scoring(test_user.phone, products_list)
-    assert result.decision == DecisionType.accepted
-    mock_repo.add_loan_record.assert_called_once()
-
-    test_user.age = 17
-    mock_repo.add_loan_record.reset_mock()
-    result = await test_service.repeater_scoring(test_user.phone, products_list)
-    assert result.decision == DecisionType.rejected
-    mock_repo.add_loan_record.assert_not_called()
+    assert result == {'phone': '79990000001'}
+    data_service_client.get.assert_awaited_once_with(
+        '/api/v1/user-data?phone=79990000001'
+    )
 
 
 @pytest.mark.asyncio
-async def test_repeater_scoring_user_not_found(
-    mocker,
-    test_service,
-    mock_repo,
-    test_user,
-    products_list
-):
-    mock_repo.get_user_data = mocker.AsyncMock(return_value=None)
+async def test_get_user_data_not_found(mocker, data_service_client):
+    error = ClientHttpError(status_code=404, message='Not found')
+    mocker.patch.object(data_service_client, 'get', side_effect=error)
+
     with pytest.raises(UserNotFoundError):
-        await test_service.repeater_scoring(test_user.phone, products_list)
+        await data_service_client.get_user_data('79990000001')
+
+
+@pytest.mark.asyncio
+async def test_get_user_data_http_error(mocker, data_service_client):
+    error = ClientHttpError(status_code=500, message='Server error')
+    mocker.patch.object(data_service_client, 'get', side_effect=error)
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.get_user_data('79990000001')
+
+
+@pytest.mark.asyncio
+async def test_get_user_data_connection_error(mocker, data_service_client):
+    mocker.patch.object(
+        data_service_client,
+        'get',
+        side_effect=ClientConnectionError('Network down')
+    )
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.get_user_data('79990000001')
+
+
+@pytest.mark.asyncio
+async def test_get_user_data_unexpected_error(mocker, data_service_client):
+    mocker.patch.object(
+        data_service_client,
+        'get',
+        side_effect=RuntimeError('Unexpected')
+        )
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.get_user_data('79990000001')
+
+@pytest.mark.asyncio
+async def test_put_user_data_success(mocker, data_service_client):
+    mocker.patch.object(data_service_client, 'put', return_value={'status': 'ok'})
+
+    result = await data_service_client.put_user_data({'phone': '79990000001'})
+
+    assert result == {'status': 'ok'}
+    data_service_client.put.assert_awaited_once_with(
+        '/api/v1/user-data',
+        {'phone': '79990000001'}
+    )
+
+
+@pytest.mark.asyncio
+async def test_put_user_data_conflict_raises_value_error(mocker, data_service_client):
+    error = ClientHttpError(status_code=409, message='Conflict')
+    mocker.patch.object(data_service_client, 'put', side_effect=error)
+
+    with pytest.raises(ValueError):
+        await data_service_client.put_user_data({'phone': '79990000001'})
+
+
+@pytest.mark.asyncio
+async def test_put_user_data_not_found(mocker, data_service_client):
+    error = ClientHttpError(status_code=404, message='Not found')
+    mocker.patch.object(data_service_client, 'put', side_effect=error)
+
+    with pytest.raises(UserNotFoundError):
+        await data_service_client.put_user_data({'phone': '79990000001'})
+
+
+@pytest.mark.asyncio
+async def test_put_user_data_http_error(mocker, data_service_client):
+    error = ClientHttpError(status_code=500, message='Internal error')
+    mocker.patch.object(data_service_client, 'put', side_effect=error)
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.put_user_data({'phone': '79990000001'})
+
+
+@pytest.mark.asyncio
+async def test_put_user_data_connection_error(mocker, data_service_client):
+    mocker.patch.object(
+        data_service_client,
+        'put',
+        side_effect=ClientConnectionError('Network lost')
+    )
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.put_user_data({'phone': '79990000001'})
+
+
+@pytest.mark.asyncio
+async def test_put_user_data_unexpected_error(mocker, data_service_client):
+    mocker.patch.object(data_service_client, 'put', side_effect=RuntimeError('Boom'))
+
+    with pytest.raises(DataServiceUnavailableError):
+        await data_service_client.put_user_data({'phone': '79990000001'})

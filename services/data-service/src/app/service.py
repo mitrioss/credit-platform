@@ -10,33 +10,49 @@ import uvicorn
 from fastapi import FastAPI
 
 from app.api.v1.routers.data import data_router
-from app.config.config import Config
+from app.config.config import Config, KafkaConfig
 from app.data_sources.repositories.data_repository import (
     DataRepository,
     populate_repository,
 )
+from app.external.kafka.scoring_consumer import ScoringServiceConsumer
 from app.services.data_service import DataService
 
 
 class State(TypedDict):
-    repository: DataRepository
     data_service: DataService
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, object], None]: # noqa: ARG001
-    """При запуске приложения заполняем БД данными для тестирования"""
+async def lifespan(
+    app: FastAPI, # noqa: ARG001
+    config: Config
+) -> AsyncGenerator[dict[str, object], None]:
+    """При запуске приложения
+    заполняем БД данными для тестирования и запускаем консюмера"""
     data_repository = DataRepository()
     await populate_repository(data_repository)
 
     data_service = DataService(data_repository=data_repository)
 
+    kafka_config = KafkaConfig(
+            host=config.kafka.host,
+            port=config.kafka.port,
+            session_timeout_ms=config.kafka.session_timeout_ms,
+            retry_timeout_ms=config.kafka.retry_timeout_ms,
+            topic=config.kafka.topic,
+            group_id=config.kafka.group_id
+    )
+    consumer = ScoringServiceConsumer(kafka_config, data_service)
+    await consumer.start()
+
     yield {
-        'repository': data_repository,
         'data_service': data_service
     }
 
+    await consumer.stop()
+
 def create_app(config: Config) -> FastAPI:
-    partial_lifespan = partial(lifespan)
+    partial_lifespan = partial(lifespan, config=config)
     app = FastAPI(
         title=config.app.title,
         version=config.app.version,

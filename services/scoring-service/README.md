@@ -128,6 +128,79 @@ Content-Type: application/json
 }
 ```
 
+## 💬 Kafka-интеграция
+
+### 🔧 Конфигурация Kafka
+
+Все параметры Kafka задаются в `src/app/config/dev.yaml`:
+
+```yaml
+kafka:
+  host: "0.0.0.0"
+  port: 9092
+  timeout_ms: 2000
+  topic: "scoring_results"
+```
+
+---
+
+### 🏭 Отправка сообщений
+
+Отправка событий реализована через `KafkaProducer` (в `app/external/kafka/producer.py`):
+
+```python
+await self.producer.send(event, key=user.phone)
+```
+
+- `event` — JSON словарь, сгенерированный `EventFactory`
+- `key` — номер телефона клиента (Kafka гарантирует порядок сообщений с одинаковым ключом)
+- при ошибке публикации — сообщение логируется, но скоринг возвращает `200 OK`
+
+---
+
+### 🔄 Типы событий
+
+| Тип | Когда используется | Что содержит |
+|-----|--------------------|--------------|
+| `pioneer_accepted` | Новый клиент одобрен | `profile`, `history_entry` |
+| `repeater_accepted` | Повторный клиент одобрен | только `history_entry` |
+
+Оба события включают:
+- `version` (текущая версия схемы — `1`)
+- `occurred_at` (UTC ISO8601)
+- `loan_id` (уникальный идентификатор займа)
+
+---
+
+## 🧩 Пример Kafka-сообщения
+
+```json
+{
+  "version": 1,
+  "occurred_at": "2025-01-15T12:30:45.123Z",
+  "phone": "79990000001",
+  "event": "pioneer_accepted",
+  "profile": {
+    "age": 25,
+    "monthly_income": 50000,
+    "employment_type": "full_time",
+    "has_property": true
+  },
+  "history_entry": {
+    "loan_id": "loan_79990000001_20250115123045",
+    "product_name": "MicroLoan",
+    "amount": 500000,
+    "issue_date": "2025-01-15",
+    "term_days": 90,
+    "interest_rate_daily": "0.5",
+    "status": "open",
+    "close_date": null
+  }
+}
+```
+
+---
+
 ## 🧪 Примеры тестовых данных
 
 Ниже — точные примеры пользователей и их займов, которые создаются при вызове заполнителя репозитория (`populate_repository`) в `src/app/data_sources/repositories/user_repository.py`.
@@ -160,4 +233,4 @@ Content-Type: application/json
   - Займы:
     - Product(name=`LoyaltyLoan`, max_amount=`500_000_00`, term_days=`180`, interest_rate_daily=`15`)
 
-Эти записи создаются программно в `populate_repository(repo: UserRepository)` при инициализации локального репозитория.
+Эти записи создаются в `populate_repository(repo: UserRepository)` при запуске приложения.

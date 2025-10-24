@@ -1,20 +1,13 @@
-"""Общие фикстуры для модульных тестов scoring-сервиса."""
-
 from decimal import Decimal
 
 import pytest
-from common.exceptions.exception import (
-    ClientConnectionError,
-    ClientHttpError,
-    DataServiceUnavailableError,
-    UserNotFoundError,
-)
 from common.schemas.product import Product
 from common.schemas.user import User
 from common.types.enums import EmploymentType, ProductNameType
 
 from app.clients.data_service_client import DataServiceClient
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
+from app.external.kafka.producer import KafkaProducer
 from app.services.scoring_service import ScoringService
 
 
@@ -24,55 +17,31 @@ def mock_repo(mocker):
     return mocker.AsyncMock()
 
 @pytest.fixture
-def test_service(mock_repo):
+def mock_producer(mocker):
+    """Асинхронный мок продюсера."""
+    return mocker.AsyncMock(spec=KafkaProducer)
+
+@pytest.fixture
+def test_service(mock_repo, mock_producer):
     """ScoringService c замоканным репозиторием."""
-    return ScoringService(repository=mock_repo)
+    return ScoringService(repository=mock_repo, producer=mock_producer)
+
+@pytest.fixture
+def data_service_client():
+    """Создаёт экземпляр DataServiceClient без вызова __init__.
+    Используем __new__, чтобы не требовать base_url и headers
+    """
+    return DataServiceClient.__new__(DataServiceClient)
 
 @pytest.fixture
 def mock_client(mocker):
     """Мок для DataServiceClient"""
     return mocker.AsyncMock(spec=DataServiceClient)
 
-
 @pytest.fixture
 def repo(mock_client):
     """Репозиторий, использующий мок data-service клиента."""
     return DataServiceRepository(data_service_client=mock_client)
-
-@pytest.mark.asyncio
-async def test_get_user_data_success(mocker):
-    client = DataServiceClient.__new__(DataServiceClient)
-    mocker.patch.object(client, 'get', return_value={'phone': '79123456789', 'profile': {'age': 25}})
-
-    result = await client.get_user_data('79123456789')
-    assert result['profile']['age'] == 25
-
-
-@pytest.mark.asyncio
-async def test_get_user_data_not_found(mocker):
-    client = DataServiceClient.__new__(DataServiceClient)
-    mocker.patch.object(client, 'get', side_effect=ClientHttpError(404, 'Not Found'))
-
-    with pytest.raises(UserNotFoundError):
-        await client.get_user_data('79123456789')
-
-
-@pytest.mark.asyncio
-async def test_get_user_data_http_error(mocker):
-    client = DataServiceClient.__new__(DataServiceClient)
-    mocker.patch.object(client, 'get', side_effect=ClientHttpError(500, 'Server Error'))
-
-    with pytest.raises(DataServiceUnavailableError):
-        await client.get_user_data('79123456789')
-
-
-@pytest.mark.asyncio
-async def test_get_user_data_connection_error(mocker):
-    client = DataServiceClient.__new__(DataServiceClient)
-    mocker.patch.object(client, 'get', side_effect=ClientConnectionError('Connection failed'))
-
-    with pytest.raises(DataServiceUnavailableError):
-        await client.get_user_data('79123456789')
 
 @pytest.fixture
 def test_user():

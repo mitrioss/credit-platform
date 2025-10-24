@@ -14,6 +14,7 @@ common = { path = "services/common", develop = true }
 pytest-asyncio = "^1.2.0"
 pytest-mock = "^3.15.1"
 pyyaml = "^6.0.3"
+aiokafka = "^0.12.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.4.2"
@@ -112,3 +113,7 @@ explicit_package_bases = true
 module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+module = ["aiokafka.*"]
+ignore_missing_imports = true

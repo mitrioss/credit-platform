@@ -1,9 +1,12 @@
 from common.exceptions.exception import UserNotFoundError
 from common.schemas.product import Product
 from common.schemas.user import User
+from common.system.middleware import logger
 
 from app.api.v1.schemas.decision import DecisionResponse, DecisionType
 from app.data_sources.protocols.repository import DataRepositoryProtocol
+from app.external.kafka.events import EventFactory
+from app.external.kafka.producer import KafkaProducer
 from app.services.scoring_users import PioneerScoringService, RepeaterScoringService
 
 
@@ -15,9 +18,10 @@ class ScoringService:
             данным пользователей.
     """
 
-    def __init__(self, repository: DataRepositoryProtocol):
+    def __init__(self, repository: DataRepositoryProtocol, producer: KafkaProducer):
         """Инициализирует сервис скоринга с конкретным репозиторием."""
         self.repository = repository
+        self.producer = producer
 
     async def pioneer_scoring(
             self, user:
@@ -47,17 +51,14 @@ class ScoringService:
         scorer = PioneerScoringService(user, products)
         product = scorer.score()
 
-        if not product:
-            return DecisionResponse(decision=DecisionType.rejected)
-
-        await self.repository.add_user(user)
-        user_data = await self.repository.get_user_data(user.phone)
-        if user_data is None:
-            raise UserNotFoundError('Ошибка при создании пользователя')
-
-        user, _ = user_data
-        await self.repository.add_loan_record(user, product)
-        return DecisionResponse(decision=DecisionType.accepted, product=product)
+        if product:
+            event = EventFactory.pioneer_accepted(user, product)
+            try:
+                await self.producer.send(event, key=user.phone)
+            except Exception as e:
+                logger.exception(f'Ошибка при отправке {user.phone}: {e}')
+            return DecisionResponse(decision=DecisionType.accepted, product=product)
+        return DecisionResponse(decision=DecisionType.rejected)
 
     async def repeater_scoring(
             self,
@@ -90,8 +91,12 @@ class ScoringService:
         scorer = RepeaterScoringService(user, products, loan_records)
         product = scorer.score()
 
-        if not product:
-            return DecisionResponse(decision=DecisionType.rejected)
+        if product:
+            event = EventFactory.repeater_accepted(phone, product)
+            try:
+                await self.producer.send(event, key=phone)
+            except Exception as e:
+                logger.exception(f'Ошибка при отправке {phone}: {e}')
+            return DecisionResponse(decision=DecisionType.accepted, product=product)
 
-        await self.repository.add_loan_record(user, product)
-        return DecisionResponse(decision=DecisionType.accepted, product=product)
+        return DecisionResponse(decision=DecisionType.rejected)

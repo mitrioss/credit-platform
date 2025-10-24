@@ -12,14 +12,13 @@ from fastapi import FastAPI
 
 from app.api.v1.routers.scoring import scoring_router
 from app.clients.data_service_client import DataServiceClient
-from app.config.config import Config
+from app.config.config import Config, KafkaConfig
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
+from app.external.kafka.producer import KafkaProducer
 from app.services.scoring_service import ScoringService
 
 
 class State(TypedDict):
-    data_client: DataServiceClient
-    data_service_repository: DataServiceRepository
     scoring_service: ScoringService
 
 @asynccontextmanager
@@ -36,17 +35,32 @@ async def lifespan(
             session=session
         )
 
+        kafka_config = KafkaConfig(
+            host=config.kafka.host,
+            port=config.kafka.port,
+            timeout_ms=config.kafka.timeout_ms,
+            topic=config.kafka.topic,
+        )
+
+        kafka_producer = KafkaProducer(kafka_config)
+        await kafka_producer.start()
+
+
+
         data_service_repository = DataServiceRepository(
             data_service_client=data_service_client
         )
 
-        scoring_service = ScoringService(repository=data_service_repository)
+        scoring_service = ScoringService(
+            repository=data_service_repository,
+            producer=kafka_producer
+        )
 
         yield {
-            'data_service_client': data_service_client,
-            'data_service_repository': data_service_repository,
             'scoring_service': scoring_service,
         }
+
+        await kafka_producer.stop()
 
 def create_app(config: Config) -> FastAPI:
     partial_lifespan = partial(lifespan, config=config)

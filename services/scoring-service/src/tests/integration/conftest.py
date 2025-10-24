@@ -9,6 +9,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api.v1.routers.depends import get_scoring_service
 from app.config.config import Config
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
+from app.external.kafka.producer import KafkaProducer
 from app.service import create_app
 from app.services.scoring_service import ScoringService
 
@@ -32,9 +33,13 @@ def mock_data_service_repo(mocker, test_user):
     return repo
 
 @pytest.fixture
-def mock_scoring_service(mock_data_service_repo):
+def mock_producer(mocker):
+    return mocker.AsyncMock(spec=KafkaProducer)
+
+@pytest.fixture
+def mock_scoring_service(mock_data_service_repo, mock_producer):
     """Создаёт ProductService с замоканным репозиторием."""
-    return ScoringService(repository=mock_data_service_repo)
+    return ScoringService(repository=mock_data_service_repo, producer=mock_producer)
 
 @pytest_asyncio.fixture
 async def async_test_client(mock_scoring_service):

@@ -7,3 +7,11 @@ app:
 
 storage:
   type: "in-memory"
+
+kafka:
+  host: "0.0.0.0"
+  port: 9092
+  session_timeout_ms: 10000
+  retry_timeout_ms: 2000
+  topic: "scoring_results"
+  group_id: data-service-group

@@ -10,7 +10,7 @@ from common.types.enums import EmploymentType, ProductNameType, StatusType
 from httpx import ASGITransport, AsyncClient
 
 from app.api.v1.routers.depends import get_data_service
-from app.config.config import Config
+from app.config.config import Config, KafkaConfig
 from app.data_sources.repositories.data_repository import (
     DataRepository,
 )
@@ -19,6 +19,20 @@ from app.services.data_service import DataService
 
 TESTS_DIR = Path(__file__).parent
 CONFIG_PATH = TESTS_DIR.parent / 'app' / 'config' / 'test.yaml'
+
+
+@pytest_asyncio.fixture
+async def kafka_config():
+    config = Config.from_yaml(CONFIG_PATH)
+    kafka_config = KafkaConfig(
+            host=config.kafka.host,
+            port=config.kafka.port,
+            session_timeout_ms=config.kafka.session_timeout_ms,
+            retry_timeout_ms=config.kafka.retry_timeout_ms,
+            topic=config.kafka.topic,
+            group_id=config.kafka.group_id
+    )
+    return kafka_config
 
 @pytest_asyncio.fixture
 async def test_repo() -> DataRepository:

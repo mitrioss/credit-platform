@@ -1,16 +1,10 @@
 import pytest
+from common.types.enums import EmploymentType
 
 from app.api.v1.schemas.decision import DecisionType
-from app.api.v1.schemas.user import EmploymentType
 
 
-def test_pioneer_scoring_accepted(
-    test_client,
-    test_user,
-    products_list,
-    expected_product,
-    test_repo
-):
+def test_pioneer_scoring_accepted(test_client, test_user, products_list, expected_product, test_repo):
     response = test_client.post(
         '/api/v1/scoring/pioneer',
         json={

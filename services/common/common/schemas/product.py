@@ -3,10 +3,12 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
+from common.types.enums import ProductNameType
+
 
 class Product(BaseModel):
     name: Annotated[
-        str,
+        ProductNameType,
         Field(
             min_length=3,
             max_length=256,

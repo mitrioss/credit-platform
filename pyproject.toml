@@ -1,19 +1,18 @@
-[project]
+[tool.poetry]
 name = "end2end-project"
 version = "0.1.0"
 description = ""
-authors = [
-    {name = "mitrioss", email = "sapronov.dmitri19@yandex.com"}
-]
+authors = ["mitrioss <sapronov.dmitri19@yandex.com>"]
 readme = "README.md"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.12"
 fastapi = "^0.115.0"
 uvicorn = { extras = ["standard"], version = "^0.30.0" }
-
-[tool.poetry]
-package-mode = false
+common = { path = "services/common", develop = true }
+pytest-asyncio = "^1.2.0"
+pytest-mock = "^3.15.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.4.2"
@@ -76,7 +75,8 @@ select = [
 ignore = [
     "B008",   # do not perform function calls in argument defaults
     "S104",   # possible binding to all interfaces (for development server)
-    "RUF002",   
+    "RUF001", 
+    "RUF002",  
 ]
 
 [tool.ruff.lint.isort]
@@ -85,6 +85,7 @@ known-first-party = ["app"]
 [tool.ruff.lint.flake8-quotes]
 inline-quotes = "single"
 multiline-quotes = "double"
+
 
 [tool.mypy]
 python_version = "3.12"

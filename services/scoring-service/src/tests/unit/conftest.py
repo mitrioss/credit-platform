@@ -3,8 +3,9 @@ from unittest.mock import MagicMock
 
 import pytest
 from common.schemas.product import Product
+from common.types.enums import EmploymentType, ProductNameType
 
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 from app.data_sources.repositories.user_repository import UserRepository
 from app.services.scoring_service import ScoringService
 
@@ -36,7 +37,7 @@ def test_user():
 @pytest.fixture
 def test_product():
     return Product(
-        name='LoyaltyLoan',
+        name=ProductNameType.LoyaltyLoan,
         max_amount=50_000_00,
         term_days=60,
         interest_rate_daily=Decimal('1.8')
@@ -46,32 +47,32 @@ def test_product():
 def products_list():
     return [
         Product(
-            name='MicroLoan',
+            name=ProductNameType.MicroLoan,
             max_amount=500_000,
             term_days=365,
             interest_rate_daily=Decimal('0.5')),
         Product(
-            name='QuickMoney',
+            name=ProductNameType.QuickMoney,
             max_amount=1_000_000,
             term_days=180,
             interest_rate_daily=Decimal('1.0')),
         Product(
-            name='ConsumerLoan',
+            name=ProductNameType.ConsumerLoan,
             max_amount=5_000_000,
             term_days=3650,
             interest_rate_daily=Decimal('2.0')),
         Product(
-            name='LoyaltyLoan',
+            name=ProductNameType.LoyaltyLoan,
             max_amount=500_000,
             term_days=365,
             interest_rate_daily=Decimal('0.5')),
         Product(
-            name='AdvantagePlus',
+            name=ProductNameType.AdvantagePlus,
             max_amount=1_000_000,
             term_days=180,
             interest_rate_daily=Decimal('1.0')),
         Product(
-            name='PrimeCredit',
+            name=ProductNameType.PrimeCredit,
             max_amount=5_000_000,
             term_days=3650,
             interest_rate_daily=Decimal('2.0')),

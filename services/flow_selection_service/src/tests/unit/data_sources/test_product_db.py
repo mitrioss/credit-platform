@@ -1,5 +1,7 @@
-from app.data_sources.repositories.product_repository import (PIONEER_DEFAULT_PRODUCTS,
-                                      REPEATER_DEFAULT_PRODUCTS)
+from app.data_sources.repositories.product_repository import (
+    PIONEER_DEFAULT_PRODUCTS,
+    REPEATER_DEFAULT_PRODUCTS,
+)
 
 
 def test_add_user(test_phone, test_repo):

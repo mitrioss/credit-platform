@@ -2,8 +2,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from common.schemas.product import Product
+from common.types.enums import EmploymentType, ProductNameType
 
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 from app.domain.loan_record import LoanRecord
 
 
@@ -46,7 +47,7 @@ class UserRepository:
                 user_id = u_id
 
         if user_id is None:
-            raise ValueError(f'Пользователь с id={user_id} не найден') # noqa: RUF001
+            raise ValueError(f'Пользователь с id={user_id} не найден')
         today = datetime.now(UTC).date()
 
 
@@ -75,7 +76,7 @@ def populate_repository(repo: UserRepository) -> None:
     repo.add_user(user1)
 
     product1 = Product(
-        name='ConsumerLoan',
+        name=ProductNameType.ConsumerLoan,
         max_amount=50_000_00,
         term_days=30,
         interest_rate_daily=Decimal(25),
@@ -92,13 +93,13 @@ def populate_repository(repo: UserRepository) -> None:
     repo.add_user(user2)
 
     product2 = Product(
-        name='QuickMoney',
+        name=ProductNameType.QuickMoney,
         max_amount=10_000_00,
         term_days=60,
         interest_rate_daily=Decimal(50),
     )
     product3 = Product(
-        name='PrimeCredit',
+        name=ProductNameType.PrimeCredit,
         max_amount=300_000_00,
         term_days=140,
         interest_rate_daily=Decimal(5),
@@ -116,7 +117,7 @@ def populate_repository(repo: UserRepository) -> None:
     repo.add_user(user3)
 
     product4 = Product(
-        name='LoyaltyLoan',
+        name=ProductNameType.LoyaltyLoan,
         max_amount=500_000_00,
         term_days=180,
         interest_rate_daily=Decimal(15),

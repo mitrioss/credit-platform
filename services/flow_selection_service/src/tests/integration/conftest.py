@@ -1,13 +1,14 @@
-from app.api.v1.routers.product import get_product_repository
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
+from app.api.v1.routers.product import get_product_repository
 from app.data_sources.repositories.product_repository import (
     PIONEER_DEFAULT_PRODUCTS,
     REPEATER_DEFAULT_PRODUCTS,
-    ProductRepository
+    ProductRepository,
 )
 from app.service import app
+
 
 @pytest.fixture
 def test_repo():

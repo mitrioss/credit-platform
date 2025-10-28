@@ -1,7 +1,8 @@
 import pytest
+from common.types.enums import EmploymentType
 from pydantic import ValidationError
 
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 
 
 @pytest.mark.parametrize('phone', [

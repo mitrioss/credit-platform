@@ -1,7 +1,7 @@
 import pytest
+from common.types.enums import FlowType
 from fastapi.testclient import TestClient
 
-from common.types.flow import FlowType
 from app.service import app
 
 client = TestClient(app)

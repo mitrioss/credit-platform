@@ -1,4 +1,4 @@
-from app.api.v1.schemas.user import EmploymentType
+from common.types.enums import EmploymentType
 
 AGE_RULES = [
     (18, 25, 1),
@@ -17,6 +17,7 @@ AMOUNT_RULES = [
     (50_000 * 100, 99_999 * 100, 2),
     (100_000 * 100, float('inf'), 3),
 ]
+
 PIONEER_PRODUCT_SCORE_RULES = [
     (5, 'MicroLoan'),
     (7, 'QuickMoney'),

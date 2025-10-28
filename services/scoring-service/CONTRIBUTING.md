@@ -78,9 +78,10 @@ uvicorn app.service:app --reload --port 8001
 Сервис содержит как юнит-тесты, так и интеграционные.
 
 ### Настройка
+
 1. Перейдите в нужную директорию
 ```bash
-cd services/flow_selection_service
+cd services/scoring-service
 ```
 
 2.  Активируйте виртуальное окружение:

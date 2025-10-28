@@ -1,15 +1,9 @@
-from enum import Enum
 from typing import Annotated
 
 from common.schemas.product import Product
 from common.schemas.user import PhoneStr
+from common.types.enums import EmploymentType
 from pydantic import BaseModel, Field
-
-
-class EmploymentType(str, Enum):
-    freelance = 'freelance'
-    full_time = 'full_time'
-    jobless = 'jobless'
 
 
 class User(BaseModel):
@@ -40,7 +34,7 @@ class User(BaseModel):
     has_property: Annotated[
         bool,
         Field(
-            description='Наличие недвижимости у пользователя',  # noqa: RUF001
+            description='Наличие недвижимости у пользователя',
             json_schema_extra={'example': True},
         ),
     ]

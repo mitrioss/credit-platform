@@ -1,6 +1,7 @@
 # Локальный запуск flow-selection-service
 
 ## Требования
+
 - Python ^3.12
 - [Poetry](https://python-poetry.org/)
 
@@ -25,13 +26,18 @@ cd /путь/к/end2end-project  # перейдите в корень проек
 poetry install
 ```
 
-2. Настройте переменные окружения:
+2. Переходим в директорию микросервиса
+```bash
+cd services/flow_selection_service
+```
+
+3. Настройте переменные окружения:
 
 ```bash
 export PYTHONPATH="$PWD/src"
 ```
 
-3. Запустите сервис:
+4. Запустите сервис:
 ```bash
 poetry run uvicorn app.service:app --reload --port 8000
 ```
@@ -62,20 +68,23 @@ export PYTHONPATH="$PWD/services/flow_selection_service/src"
 ```bash
 uvicorn app.service:app --reload --port 8000
 ```
+
 ### Проверка работоспособности
 
 После запуска проверьте:
-1. Swagger UI доступен по адресу: http://localhost:8000/docs
+1. Swagger UI доступен по адресу: http://localhost:8001/docs
 
 ## Запуск тестов
 
-Для тестирования используется **pytest**.
-У сервиса есть как юнит-тесты, так и интеграционные.
+Для тестирования используется pytest.
+Сервис содержит как юнит-тесты, так и интеграционные.
 
 ### Настройка
-1. Переходим в директорию микросервиса
+
+1. Перейдите в нужную директорию
+
 ```bash
-cd services/scoring-service
+cd services/flow_selection_service
 ```
 
 2.  Активируйте виртуальное окружение:
@@ -90,6 +99,7 @@ poetry run pytest -v
 ```
 
 ### Только юнит-тесты:
+
 ```bash
 poetry run pytest src/tests/unit -v
 ```
@@ -100,19 +110,23 @@ poetry run pytest src/tests/integration -v
 ```
 
 ## Локальная проверка кода
-Код можно проверить с помощью **Ruff** (лinter + formatter) и **mypy** (статическая типизация).
+Код проверяется с помощью Ruff  и mypy.
 
 ### Проверка типов
 ```bash
+cd services/flow_selection_service
 poetry run mypy src
 ```
 
 ### Проверка стиля кода
 ```bash
+cd services/flow_selection_service
 poetry run ruff check src
 ```
 
-### Автоматическое исправление (форматирование, сортировка импортов и др.)
+### Автоматическое исправление
+
 ```bash
+cd services/flow_selection_service
 poetry run ruff check --fix src
 ```

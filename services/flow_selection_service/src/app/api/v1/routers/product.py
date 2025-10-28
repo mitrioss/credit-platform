@@ -1,6 +1,8 @@
+
+from common.schemas.user import PhoneRequest
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.v1.schemas.schema import FlowResponse, PhoneRequest
+from app.api.v1.schemas.schema import FlowResponse
 from app.data_sources.repositories.product_repository import (
     PIONEER_DEFAULT_PRODUCTS,
     REPEATER_DEFAULT_PRODUCTS,

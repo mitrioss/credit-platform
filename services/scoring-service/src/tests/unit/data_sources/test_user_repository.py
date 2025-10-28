@@ -27,7 +27,6 @@ def test_add_and_get_loan_record(test_repo, test_user, test_product):
     loan_record_by_id = test_repo.get_user_loan_records_by_user_id(user_id)
     loan_record_by_phone = test_repo.get_user_loan_records_by_phone(user_phone)
 
-
     assert loan_record_by_id == loan_record_by_phone
     assert len(loan_record_by_id) == 1
     assert loan_record_by_id[0].product_name == test_product.name

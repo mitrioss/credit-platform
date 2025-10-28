@@ -1,8 +1,9 @@
 import pytest
+from common.types.enums import EmploymentType
 from fastapi.testclient import TestClient
 
 from app.api.v1.routers.scoring_router import get_user_repository
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 from app.data_sources.repositories.user_repository import UserRepository
 from app.service import app
 

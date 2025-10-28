@@ -1,7 +1,6 @@
 import pytest
+from common.schemas.user import PhoneRequest
 from pydantic import ValidationError
-
-from app.api.v1.schemas.schema import PhoneRequest
 
 
 @pytest.mark.parametrize('phone', [

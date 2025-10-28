@@ -2,8 +2,9 @@ from abc import ABC, abstractmethod
 from datetime import UTC, datetime, timedelta
 
 from common.schemas.product import Product
+from common.types.enums import EmploymentType
 
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 from app.domain.loan_record import LoanRecord
 from app.services.scoring_rules import (
     AGE_RULES,
@@ -176,21 +177,18 @@ class BaseScoringService(ABC):
             Product | None: Подходящий продукт с максимальным пороговым баллом
                           или None, если подходящих продуктов нет.
         """
+        products_by_name: dict[str, Product] = {p.name: p for p in self.products}
         best_score = None
         best_product = None
-        for min_score, name in rules:
-            if score >= min_score and (best_score is None or min_score > best_score):
+        best_score = -1
+
+        for min_score, product_name in rules:
+            product = products_by_name.get(product_name)
+            if product and score >= min_score and min_score > best_score:
+                best_product = product
                 best_score = min_score
-                best_product = name
 
-        if not best_product:
-            return None
-
-        for product in self.products:
-            if product.name == best_product:
-                return product
-
-        return None
+        return best_product
 
     @abstractmethod
     def score(self) -> Product | None:

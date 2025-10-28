@@ -19,11 +19,11 @@ def test_pioneer_scoring_accepted(test_service, mock_repo, test_user, products_l
 
 def test_pioneer_scoring_rejected(test_service, mock_repo, test_user, products_list):
     test_user.age = 17
-
     result = test_service.pioneer_scoring(test_user, products_list)
 
     assert result.decision == DecisionType.rejected
     assert result.product is None
+
     mock_repo.add_user.assert_not_called()
     mock_repo.add_loan_record.assert_not_called()
 

@@ -1,4 +1,5 @@
-from common.types.flow import FlowType
+
+from common.types.enums import FlowType
 
 from app.api.v1.schemas.schema import FlowResponse
 from app.data_sources.repositories.product_repository import ProductRepository

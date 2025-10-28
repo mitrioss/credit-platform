@@ -1,8 +1,9 @@
 from datetime import date
 
 import pytest
+from common.types.enums import EmploymentType
 
-from app.api.v1.schemas.user import EmploymentType, User
+from app.api.v1.schemas.user import User
 from app.domain.loan_record import LoanRecord
 from app.services.scoring_users import (
     LoanHistoryEvaluator,

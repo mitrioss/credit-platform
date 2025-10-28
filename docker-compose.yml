@@ -34,4 +34,23 @@ services:
     ports:
       - "8085:8080"
 
-
+  postgres:
+    image: postgres:17-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: shift_user
+      POSTGRES_PASSWORD: shift_password
+      POSTGRES_DB: data_service
+    
+  pgadmin:
+    image: dpage/pgadmin4:9.9
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - "5050:80"

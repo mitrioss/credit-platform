@@ -1,0 +1,42 @@
+# Alembic migrations for data-service
+
+Папка с миграциями для микросервиса **data-service**.
+
+## Основные команды
+
+Создать новую миграцию:
+```bash
+poetry run alembic revision --autogenerate -m "add new field"
+```
+
+Применить все миграции:
+```bash
+poetry run alembic upgrade head
+```
+
+Откатить последнюю миграцию:
+```bash
+poetry run alembic downgrade -1
+```
+
+Показать текущую версию схемы:
+```bash
+poetry run alembic current
+```
+
+## Структура папки
+
+```
+src/app/data_sources/alembic/
+├── env.py          # Основной конфиг Alembic
+├── script.py.mako  # Шаблон файлов миграций
+├── versions/       # Все сгенерированные миграции
+└── README       # Этот файл
+```
+
+## Конфигурация
+
+Файл `alembic.ini` хранит настройки для миграций:
+- `script_location` — путь до папки Alembic
+- `prepend_sys_path` — путь, добавляемый в sys.path (В проекте src)
+- `sqlalchemy.url` — не используется

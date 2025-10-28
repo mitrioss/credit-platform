@@ -6,7 +6,12 @@ app:
   version: "0.1.0"
 
 storage:
-  type: "in-memory"
+  type: "postgres"
+  user: "shift_user"
+  password: "shift_password"
+  host: "localhost"
+  port: 5432
+  name: "data_service"
 
 kafka:
   host: "0.0.0.0"

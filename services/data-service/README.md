@@ -10,6 +10,11 @@ services/data-service/
 │   └── app/                # Основной код приложения
 │       ├── api/            # FastAPI роутеры и схемы
 │       ├── data_sources/   # Репозитории и протоколы доступа к данным
+│       │   ├── session.py           # Инициализирует движок и фабрику сессий
+│       │   ├── alembic/             # Миграции
+│       │   ├── models/              # Модели данных
+│       │   ├── protocols/           # Protocols для репозиториев
+│       │   └── repositories/        # Реализации репозиториев (in-memory, SQL)
 │       ├── services/       # Бизнес-логика (сервисы)
 │       └── service.py      # Точка входа FastAPI
 │

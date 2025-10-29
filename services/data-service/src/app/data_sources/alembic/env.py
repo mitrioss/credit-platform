@@ -1,25 +1,24 @@
 import asyncio
+import os
 from logging.config import fileConfig
-from pathlib import Path
 
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.config.config import Config
 from app.data_sources.models.base import Base
-
-BASE_DIR = Path(__file__).resolve().parents[4]
-config_path = BASE_DIR / 'src' / 'app' / 'config' / 'dev.yaml'
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-app_config = Config.from_yaml(config_path)
-DATABASE_URL=app_config.storage.url_for_alembic
+
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL is None:
+    raise RuntimeError('DATABASE_URL не задана в переменных окружения')
+
 config.set_main_option('sqlalchemy.url', DATABASE_URL)
 
 target_metadata = Base.metadata

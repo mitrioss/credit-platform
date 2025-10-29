@@ -17,6 +17,30 @@ poetry --version
 
 ## Настройка
 
+## Миграции через Alembic
+
+Ниже — шаги для работы с миграциями через Alembic (создание и применение миграций) для `data-service`.
+
+1) Запуск PostgreSQL (локально с Docker, если у вас нет СУБД):
+
+```bash
+# Запускает контейнер Postgres и pgAdmin в фоне
+docker compose up -d
+```
+
+2) Установите переменные окружения (в директории `services/data-service`):
+
+```bash
+cd services/data-service
+export DATABASE_URL=postgresql+asyncpg://shift_user:shift_password@localhost:5432/data_service
+```
+
+3) Применение миграций:
+
+```bash
+poetry run alembic upgrade head
+```
+
 ### Есть два способа запуска сервиса:
 
 #### Способ 1: Быстрый старт через Poetry

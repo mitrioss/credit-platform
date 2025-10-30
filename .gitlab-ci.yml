@@ -128,10 +128,13 @@ data_service_test:
       alias: postgres-test
       command: ["postgres", "-c", "fsync=off"]
   script:
+    - apt-get update && apt-get install -y netcat-openbsd
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
     - poetry install --no-root
-    - until pg_isready -h $POSTGRES_HOST -U $POSTGRES_USER; do sleep 1; done
+    - echo "Waiting for PostgreSQL to start..."
+    - until nc -z $POSTGRES_HOST 5432; do echo "waiting for postgres..."; sleep 1; done
+    - echo "PostgreSQL is ready!"
     - poetry run pytest --cov=app
 
 cache:

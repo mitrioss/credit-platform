@@ -26,20 +26,9 @@ CONFIG_PATH = TESTS_DIR.parent.parent / 'app' / 'config' / 'test.yaml'
 @pytest.fixture(scope='session')
 def test_postgres_url():
     """Подключение к тестовой БД Postgres (порт 5433 из docker-compose)."""
-    val = os.getenv('DATABASE_URL_TESTS')
-    if val:
-        return val
-    raise RuntimeError(
-        "Подними postgres-tests и сделай export DATABASE_URL_TESTS=postgresql://..."
-    )
-
-
-@pytest.fixture(scope='session')
-def test_postgres_url():
-    """Подключение к тестовой БД Postgres (порт 5433 из docker-compose)."""
-    val = os.getenv('DATABASE_URL_TESTS')
-    if val:
-        return val
+    url = os.getenv('DATABASE_URL_TESTS')
+    if url:
+        return url
     raise RuntimeError(
         "Подними postgres-tests и сделай export DATABASE_URL_TESTS=postgresql://..."
     )

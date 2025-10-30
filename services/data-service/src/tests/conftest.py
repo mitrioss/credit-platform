@@ -7,24 +7,17 @@ import pytest_asyncio
 from common.schemas.loan import LoanEntry, LoanEntryUpdate
 from common.schemas.profile import Profile
 from common.types.enums import EmploymentType, ProductNameType, StatusType
-from httpx import ASGITransport, AsyncClient
 
-from app.api.v1.routers.depends import get_data_service
 from app.config.config import Config, KafkaConfig
-from app.data_sources.repositories.data_repository import (
-    DataRepository,
-)
-from app.service import create_app
 from app.services.data_service import DataService
 
 TESTS_DIR = Path(__file__).parent
 CONFIG_PATH = TESTS_DIR.parent / 'app' / 'config' / 'test.yaml'
 
-
 @pytest_asyncio.fixture
 async def kafka_config():
     config = Config.from_yaml(CONFIG_PATH)
-    kafka_config = KafkaConfig(
+    return KafkaConfig(
             host=config.kafka.host,
             port=config.kafka.port,
             session_timeout_ms=config.kafka.session_timeout_ms,
@@ -32,22 +25,11 @@ async def kafka_config():
             topic=config.kafka.topic,
             group_id=config.kafka.group_id
     )
-    return kafka_config
-
-@pytest_asyncio.fixture
-async def test_repo() -> DataRepository:
-    """Возвращает чистый in-memory репозиторий DataRepository для unit-тестов."""
-    return DataRepository()
 
 @pytest.fixture
 def mock_repo(mocker):
     """Возвращает асинхронный мок репозитория данных."""
     return mocker.AsyncMock()
-
-@pytest_asyncio.fixture
-async def real_data_repository() -> DataRepository:
-    """Создаёт реальный in-memory репозиторий и заполняет тестовыми данными."""
-    return  DataRepository()
 
 @pytest.fixture
 def test_service(mock_repo):
@@ -55,26 +37,8 @@ def test_service(mock_repo):
     return DataService(data_repository=mock_repo)
 
 @pytest.fixture
-def mock_data_service(real_data_repository):
-    """Фабрика моков DataService с возможностью подменить репозиторий."""
-    def _make_service(repository=None) -> DataService:
-        return DataService(data_repository=repository or real_data_repository)
-    return _make_service
-
-@pytest_asyncio.fixture
-async def async_test_client(mock_data_service):
-    """Асинхронный клиент для интеграционных тестов (через httpx.AsyncClient)."""
-    config = Config.from_yaml(CONFIG_PATH)
-    app = create_app(config)
-    service = mock_data_service()
-    app.dependency_overrides[get_data_service] = lambda: service
-
-    async with AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url='http://test'
-    ) as client:
-        yield client
-
+def mock_data_service(mocker):
+    return mocker.AsyncMock()
 
 @pytest.fixture
 def test_phone():

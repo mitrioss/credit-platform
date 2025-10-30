@@ -118,10 +118,20 @@ data_service_test:
   stage: testing
   variables:
     PROJECT_DIR: "services/data-service"
+    POSTGRES_DB: test_data_service
+    POSTGRES_USER: test_user
+    POSTGRES_PASSWORD: test_password
+    POSTGRES_HOST: postgres-test
+    DATABASE_URL_TESTS: "postgresql+asyncpg://test_user:test_password@postgres-test:5432/test_data_service"
+  services:
+    - name: postgres:17-alpine
+      alias: postgres-test
+      command: ["postgres", "-c", "fsync=off"]
   script:
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
     - poetry install --no-root
+    - until pg_isready -h $POSTGRES_HOST -U $POSTGRES_USER; do sleep 1; done
     - poetry run pytest --cov=app
 
 cache:

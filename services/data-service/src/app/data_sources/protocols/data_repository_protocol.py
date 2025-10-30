@@ -16,5 +16,7 @@ class UserRepositoryProtocol(Protocol):
     async def update_user(self, phone: str, profile: Profile) -> None: ...
 
     async def update_loan_entry(
-        self, phone: str, loan_entry: LoanEntryUpdate
+        self,
+        phone: str,
+        loan_entry: LoanEntryUpdate,
     ) -> None: ...

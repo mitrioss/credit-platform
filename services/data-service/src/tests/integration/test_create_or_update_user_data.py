@@ -188,27 +188,6 @@ async def test_update_loan_entry_user_not_found(
     assert response.status_code == 404
 
 @pytest.mark.asyncio
-async def test_create_loan_entry_conflict(
-    async_test_client,
-    real_data_repository,
-    test_phone,
-    test_profile,
-    test_loan_entry
-    ):
-    await real_data_repository.create_user(test_phone, test_profile)
-    await real_data_repository.create_loan_entry(test_phone, test_loan_entry)
-
-    response = await async_test_client.put(
-        '/api/v1/user-data',
-        json={
-            'phone': test_phone,
-            'loan_entry': test_loan_entry.model_dump(mode='json')
-        }
-    )
-
-    assert response.status_code == 409
-
-@pytest.mark.asyncio
 async def test_update_loan_entry_not_found(
     async_test_client,
     real_data_repository,

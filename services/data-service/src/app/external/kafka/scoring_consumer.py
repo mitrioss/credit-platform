@@ -8,7 +8,6 @@ from common.system.middleware import logger
 from app.config.config import KafkaConfig
 from app.external.kafka.consumer import KafkaConsumer
 from app.services.data_service import DataService
-from app.services.exceptions import DataConflictError
 
 
 class ScoringServiceConsumer(KafkaConsumer):
@@ -60,9 +59,6 @@ class ScoringServiceConsumer(KafkaConsumer):
         try:
             await self._data_service.create_or_update_user_data(user_data)
             logger.info(f'[PIONEER] {phone}: Создан')
-        except DataConflictError:
-            logger.info('f"[PIONEER] Loan {loan_entry.loan_id} уже существует')
-            return
         except Exception as e:
             logger.exception(f'[PIONEER] Ошибка при обработке {phone}: {e}')
             raise
@@ -82,9 +78,6 @@ class ScoringServiceConsumer(KafkaConsumer):
         try:
             await self._data_service.create_or_update_user_data(user_data)
             logger.info(f'[REPEATER] {phone}: добавлен loan {loan_entry.loan_id}')
-        except DataConflictError:
-            logger.info('f"[REPEATER] Loan {loan_entry.loan_id} уже существует')
-            return
         except Exception as e:
             logger.exception(f'[REPEATER] Ошибка при обработке {phone}: {e}')
             raise

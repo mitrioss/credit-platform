@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from app.api.v1.routers.depends import get_data_service
 from app.api.v1.schemas.user_data import UserDataResponse
 from app.services.data_service import DataService
-from app.services.exceptions import DataConflictError, DataNotFoundError
+from app.services.exceptions import DataNotFoundError, InvalidUserDataError
 
 data_router = APIRouter(tags=['Работа с данными пользователей'], prefix='/api/v1')
 
@@ -70,7 +70,6 @@ async def create_or_update_user_data(
     Raises:
         HTTPException:
             404 - пользователь не найден,
-            409 - конфликт данных,
             422 - ошибка валидации,
             500 - внутренняя ошибка сервера.
 
@@ -84,8 +83,8 @@ async def create_or_update_user_data(
     except DataNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
 
-    except DataConflictError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+    except InvalidUserDataError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e

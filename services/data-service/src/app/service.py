@@ -11,10 +11,10 @@ from fastapi import FastAPI
 
 from app.api.v1.routers.data import data_router
 from app.config.config import Config, KafkaConfig
-from app.data_sources.repositories.data_repository import (
-    DataRepository,
-    populate_repository,
-)
+from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
+from app.data_sources.repositories.populate_repository import populate_repository
+from app.data_sources.repositories.postgres_repository import PostgresRepository
+from app.data_sources.session import create_engine_and_session
 from app.external.kafka.scoring_consumer import ScoringServiceConsumer
 from app.services.data_service import DataService
 
@@ -27,10 +27,16 @@ async def lifespan(
     app: FastAPI, # noqa: ARG001
     config: Config
 ) -> AsyncGenerator[dict[str, object], None]:
-    """При запуске приложения
-    заполняем БД данными для тестирования и запускаем консюмера"""
-    data_repository = DataRepository()
-    await populate_repository(data_repository)
+    """
+    При запуске приложения проверяем какую БД использовать,
+    заполняем БД данными для тестирования и запускаем консюмера
+    """
+    data_repository: UserRepositoryProtocol
+
+    _, session_maker = create_engine_and_session(config)
+    data_repository = PostgresRepository(session_maker)
+    if config.app.debug:
+        await populate_repository(data_repository)
 
     data_service = DataService(data_repository=data_repository)
 

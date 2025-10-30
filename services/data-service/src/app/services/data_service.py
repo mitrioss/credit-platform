@@ -1,89 +1,68 @@
-
 from common.schemas.loan import LoanEntry, LoanEntryUpdate
 from common.schemas.profile import Profile
 from common.schemas.user_data_request import UserDataRequest
 
 from app.api.v1.schemas.user_data import UserDataResponse
 from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
-from app.services.exceptions import DataConflictError, DataNotFoundError
+from app.services.exceptions import DataNotFoundError, InvalidUserDataError
 
 
 class DataService:
     """Сервис для работы с данными пользователей.
 
     Args:
-    data_repository (UserRepositoryProtocol): Репозиторий для доступа к
-        данным пользователей.
-    Raises:
-        DataNotFoundError: Если запрошенный профиль или запись не найдены.
-        DataConflictError: Если возникает конфликт данных при создании записи.
-    Returns:
-        UserDataResponse: Ответ с данными пользователя.
+        data_repository (UserRepositoryProtocol): Репозиторий для доступа к данным.
     """
 
     def __init__(self, data_repository: UserRepositoryProtocol):
         self.data_repository = data_repository
-        self.loan_counter = 0
 
     async def get_user_data_by_phone(self, phone: str) -> UserDataResponse:
-        """Возвращает данные пользователя и историю займов по номеру телефона.
-
-        Args:
-            phone: Номер телефона пользователя.
-
-        Raises:
-            DataNotFoundError: Если пользователь не найден.
-
-        Returns:
-            UserDataResponse: Профиль и история займов пользователя.
-        """
+        """Возвращает профиль и историю займов пользователя."""
         profile = await self.data_repository.get_user_by_phone(phone)
-        if not profile:
+        if profile is None:
             raise DataNotFoundError(f'Пользователь с номером {phone} не найден')
-        history = await self.data_repository.get_history_by_phone(phone) or []
 
-        return UserDataResponse(phone=phone, profile=profile, history=history)
+        history = await self.data_repository.get_history_by_phone(phone)
+        return UserDataResponse(phone=phone, profile=profile, history=history or [])
 
     async def create_or_update_user_data(self, data: UserDataRequest) -> int:
         """Создаёт или обновляет данные пользователя.
 
-        Если профиль не существует — создаётся новый.
-        Если запись о кредите с таким loan_id уже есть — вызывает DataConflictError.
-
-        Args:
-            data: Данные пользователя.
-
-        Raises:
-            DataNotFoundError: Пользователь не найден при обновлении данных.
-            DataConflictError: Конфликт при создании записи.
-        Returns:
-            int: HTTP статус код (201 — создан, 200 — обновлён).
+        Возвращает:
+            int: 201 — создан новый пользователь, 200 — обновлён существующий.
         """
         if data.profile is None and data.loan_entry is None:
-            raise DataNotFoundError('Нужно передать хотя бы profile или loan_entry')
+            raise InvalidUserDataError('Нужно передать хотя бы profile или loan_entry')
 
         user = await self.data_repository.get_user_by_phone(data.phone)
         created_new_user = False
 
         if data.profile:
             created_new_user = await self._create_or_update_profile(
-                data.phone, data.profile, user
+                data.phone,
+                data.profile,
+                user
             )
+            user = await self.data_repository.get_user_by_phone(data.phone)
 
         if data.loan_entry:
             await self._create_or_update_loan_entry(
-                data.phone, data.loan_entry, user, created_new_user
+                data.phone, data.loan_entry, user
             )
 
         return 201 if created_new_user else 200
 
     async def _create_or_update_profile(
-        self, phone: str, profile: Profile, user: Profile | None
+        self,
+        phone: str,
+        profile: Profile,
+        user: Profile | None,
     ) -> bool:
         """Создаёт или обновляет профиль пользователя.
 
         Returns:
-            bool: True, если создан новый профиль, False — если обновлён существующий.
+            bool: True — создан новый профиль, False — обновлён существующий.
         """
         if not user:
             await self.data_repository.create_user(phone, profile)
@@ -96,25 +75,25 @@ class DataService:
         phone: str,
         loan_entry: LoanEntry | LoanEntryUpdate,
         user: Profile | None,
-        created_new_user: bool,
     ) -> None:
-        """Создаёт или обновляет запись о кредите пользователя.
+        """Создаёт или обновляет запись о кредите пользователя."""
+        if user is None:
+            raise DataNotFoundError(
+                f'Пользователь с номером {phone} не найден при операции с займом'
+            )
+        history = await self.data_repository.get_history_by_phone(phone)
 
-        Raises:
-            DataNotFoundError: Если пользователь или запись не найдены при обновлении.
-            DataConflictError: Если создается запись с уже существующим loan_id.
-        """
-        if not user and not created_new_user:
-            raise DataNotFoundError(f'Пользователь с номером {phone} не найден')
-        try:
-            if isinstance(loan_entry, LoanEntryUpdate):
-                await self.data_repository.update_loan_entry(phone, loan_entry)
-                return
+        if isinstance(loan_entry, LoanEntryUpdate):
+            existing_loan = next(
+                (loan for loan in history if loan.loan_id == loan_entry.loan_id),
+                None
+            )
+            if not existing_loan:
+                raise DataNotFoundError(
+                    f'Запись с loan_id {loan_entry.loan_id} не найдена '
+                    f'для пользователя с номером телефона {phone}'
+                )
+
+            await self.data_repository.update_loan_entry(phone, loan_entry)
+        else:
             await self.data_repository.create_loan_entry(phone, loan_entry)
-            return
-
-        except DataConflictError as e:
-            raise DataConflictError(str(e)) from e
-
-        except DataNotFoundError as e:
-            raise DataNotFoundError(str(e)) from e

@@ -1,7 +1,7 @@
 import pytest
 from common.schemas.user_data_request import UserDataRequest
 
-from app.services.exceptions import DataConflictError, DataNotFoundError
+from app.services.exceptions import DataNotFoundError, InvalidUserDataError
 
 
 @pytest.mark.asyncio
@@ -40,7 +40,7 @@ async def test_create_profile_and_loan_entry(
     test_profile,
     test_loan_entry,
 ):
-    mock_repo.get_user_by_phone.return_value = None
+    mock_repo.get_user_by_phone.side_effect = [None, test_profile, test_profile]
     mock_repo.get_history_by_phone.return_value = [test_loan_entry]
     user_data = UserDataRequest(
         phone=test_phone,
@@ -50,7 +50,6 @@ async def test_create_profile_and_loan_entry(
 
 
     status = await test_service.create_or_update_user_data(user_data)
-    mock_repo.get_user_by_phone.return_value = test_profile
     response = await test_service.get_user_data_by_phone(test_phone)
 
     assert status == 201
@@ -261,7 +260,7 @@ async def test_create_or_update_user_data_user_no_data(test_service, test_phone)
     )
 
     with pytest.raises(
-        DataNotFoundError,
+        InvalidUserDataError,
         match='Нужно передать хотя бы profile или loan_entry'
     ):
         await test_service.create_or_update_user_data(user_data)
@@ -285,35 +284,6 @@ async def test_create_loan_entry_user_not_found(
     ):
         await test_service.create_or_update_user_data(user_data)
 
-@pytest.mark.asyncio
-async def test_create_loan_entry_conflict(
-    test_service,
-    mock_repo,
-    test_phone,
-    test_profile,
-    test_loan_entry
-    ):
-
-    mock_repo.get_user_by_phone.return_value = test_profile
-    mock_repo.get_history_by_phone.return_value = [test_loan_entry]
-    mock_repo.create_loan_entry.side_effect = DataConflictError(
-        f'Запись с loan_id {test_loan_entry.loan_id} уже существует для пользователя'
-        f' с номером телефона {test_phone}'
-    )
-    user_data = UserDataRequest(
-        phone=test_phone,
-        profile=test_profile,
-        loan_entry=test_loan_entry
-    )
-
-    with pytest.raises(
-        DataConflictError,
-        match=(
-            f'Запись с loan_id {test_loan_entry.loan_id} уже существует'
-            f' для пользователя с номером телефона {test_phone}'
-        )
-    ):
-        await test_service.create_or_update_user_data(user_data)
 
 @pytest.mark.asyncio
 async def test_update_loan_entry_not_found(

@@ -33,4 +33,4 @@ class LoanEntry(Base):
         ForeignKey('profiles.id', ondelete='CASCADE'),
         nullable=False
     )
-    profile: Mapped['Profile'] = relationship(back_populates='hisotry')
+    profile: Mapped['Profile'] = relationship(back_populates='history')

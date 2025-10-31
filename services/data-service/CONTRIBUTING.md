@@ -88,6 +88,8 @@ source /ваш-путь-до-проекта/end2end-project/.venv/bin/activate
 
 ```bash
 export PYTHONPATH="$PWD/services/data-service/src"
+# DATABASE_URL если не настроили в alembic
+export DATABASE_URL=postgresql+asyncpg://shift_user:shift_password@localhost:5432/data_service
 ```
 
 4. Запустите сервис:
@@ -112,10 +114,11 @@ python services/data-service/src/app/service.py -c services/data-service/src/app
 cd services/data-service
 ```
 
-2.  Активируйте виртуальное окружение:
+2.  Настройте переменные окружения:
 
 ```bash
 export PYTHONPATH="$PWD/src"
+export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhost:5433/test_data_service"
 ```
 
 ## Запуск всех тестов сервиса

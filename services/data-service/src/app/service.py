@@ -12,15 +12,24 @@ from fastapi import FastAPI
 from app.api.v1.routers.data import data_router
 from app.config.config import Config, KafkaConfig
 from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
-from app.data_sources.repositories.populate_repository import populate_repository
+from app.data_sources.protocols.product_repository_protocol import (
+    ProductRepositoryProtocol,
+)
+from app.data_sources.repositories.populate_repository import (
+    populate_products,
+    populate_repository,
+)
 from app.data_sources.repositories.postgres_repository import PostgresRepository
+from app.data_sources.repositories.product_repository import ProductRepository
 from app.data_sources.session import create_engine_and_session
 from app.external.kafka.scoring_consumer import ScoringServiceConsumer
 from app.services.data_service import DataService
+from app.services.product_service import ProductService
 
 
 class State(TypedDict):
     data_service: DataService
+    product_service: ProductService
 
 @asynccontextmanager
 async def lifespan(
@@ -32,13 +41,16 @@ async def lifespan(
     заполняем БД данными для тестирования и запускаем консюмера
     """
     data_repository: UserRepositoryProtocol
-
+    product_repository: ProductRepositoryProtocol
     _, session_maker = create_engine_and_session(config)
     data_repository = PostgresRepository(session_maker)
+    product_repository = ProductRepository(session_maker)
     if config.app.debug:
         await populate_repository(data_repository)
+        await populate_products(session_maker)
 
     data_service = DataService(data_repository=data_repository)
+    product_service = ProductService(product_repository=product_repository)
 
     kafka_config = KafkaConfig(
             host=config.kafka.host,
@@ -52,7 +64,8 @@ async def lifespan(
     await consumer.start()
 
     yield {
-        'data_service': data_service
+        'data_service': data_service,
+        'product_service': product_service
     }
 
     await consumer.stop()

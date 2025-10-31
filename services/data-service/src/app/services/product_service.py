@@ -1,0 +1,15 @@
+from common.schemas.product import Product
+from common.types.enums import FlowType
+
+from app.data_sources.protocols.product_repository_protocol import (
+    ProductRepositoryProtocol,
+)
+
+
+class ProductService:
+    """Сервис для работы с кредитными продуктами."""
+    def __init__(self, product_repository: ProductRepositoryProtocol):
+        self.product_repository = product_repository
+
+    async def get_products(self, flow_type: FlowType | None = None) -> list[Product]:
+        return await self.product_repository.get_products(flow_type)

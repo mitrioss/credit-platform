@@ -29,6 +29,20 @@
 
 ## Data Service
 
+### 31.10.2025
+
+#### Добавлено
+- HTTP-эндпоинт `GET /api/v1/products` с поддержкой фильтрации по типу флоу (`pioneer`/`repeater`).
+- Сервис и репозиторий продуктов (`ProductService`, `ProductRepository`), ORM-модель `Product` и Alembic-миграция `330c0faceaed_add_products_table`, создающая таблицу `products`.
+- Функция `populate_products`, автоматически наполняющая таблицу дефолтным каталогом в debug-режиме и интеграционных тестах.
+- Новые unit- и интеграционные тесты для каталога продуктов (`test_product_service.py`, `test_get_products.py`).
+
+#### Изменено
+- Жизненный цикл приложения создаёт и прокидывает `ProductService` через `request.state` и `dependency_overrides`.
+- `populate_repository` дополнен справочными значениями продуктов и использует общее заполнение таблиц.
+
+--- 
+
 ### 28.10.2025
 
 #### Изменено

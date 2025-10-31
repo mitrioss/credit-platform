@@ -5,11 +5,13 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from common.schemas.loan import LoanEntry, LoanEntryUpdate
+from common.schemas.product import Product
 from common.schemas.profile import Profile
 from common.types.enums import EmploymentType, ProductNameType, StatusType
 
 from app.config.config import Config, KafkaConfig
 from app.services.data_service import DataService
+from app.services.product_service import ProductService
 
 TESTS_DIR = Path(__file__).parent
 CONFIG_PATH = TESTS_DIR.parent / 'app' / 'config' / 'test.yaml'
@@ -39,6 +41,36 @@ def test_service(mock_repo):
 @pytest.fixture
 def mock_data_service(mocker):
     return mocker.AsyncMock()
+
+@pytest.fixture
+def mock_product_repo(mocker):
+    """Возвращает мок репозитория продуктов."""
+    return mocker.AsyncMock()
+
+
+@pytest.fixture
+def product_service(mock_product_repo):
+    """Сервис с подставленным мок-репозиторием."""
+    return ProductService(product_repository=mock_product_repo)
+
+
+@pytest.fixture
+def sample_products():
+    """Возвращает список тестовых продуктов."""
+    return [
+        Product(
+            name=ProductNameType.MicroLoan,
+            max_amount=100000,
+            term_days=30,
+            interest_rate_daily=Decimal('2.5')
+        ),
+        Product(
+            name=ProductNameType.QuickMoney,
+            max_amount=200000,
+            term_days=60,
+            interest_rate_daily=Decimal('1.8')
+        ),
+    ]
 
 @pytest.fixture
 def test_phone():

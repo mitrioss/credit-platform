@@ -3,10 +3,69 @@ from decimal import Decimal
 
 from common.schemas.loan import LoanEntry
 from common.schemas.profile import Profile
-from common.types.enums import EmploymentType, ProductNameType, StatusType
+from common.types.enums import EmploymentType, FlowType, ProductNameType, StatusType
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.data_sources.models.product import Product as ProductORM
 from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
 
+
+async def populate_products(session_maker: async_sessionmaker[AsyncSession]) -> None:
+    """Заполняет таблицу products начальными данными.
+       Проверяет есть ли данные перед заполнением
+    """
+    async with session_maker() as session:
+        existing = await session.execute(select(ProductORM))
+        if existing.scalars().first() is not None:
+            return
+    async with session_maker() as session:
+         products = [
+            ProductORM(
+                flow_type=FlowType.pioneer,
+                name=ProductNameType.ConsumerLoan,
+                max_amount=500_000,
+                term_days=365,
+                interest_rate_daily=Decimal('1.5'),
+            ),
+            ProductORM(
+                flow_type=FlowType.pioneer,
+                name=ProductNameType.QuickMoney,
+                max_amount=200_000,
+                term_days=180,
+                interest_rate_daily=Decimal('2.0'),
+            ),
+            ProductORM(
+                flow_type=FlowType.pioneer,
+                name=ProductNameType.MicroLoan,
+                max_amount=100_000,
+                term_days=90,
+                interest_rate_daily=Decimal('4.3'),
+            ),
+            ProductORM(
+                flow_type=FlowType.repeater,
+                name=ProductNameType.PrimeCredit,
+                max_amount=500_000,
+                term_days=365,
+                interest_rate_daily=Decimal('1.5'),
+            ),
+            ProductORM(
+                flow_type=FlowType.repeater,
+                name=ProductNameType.AdvantagePlus,
+                max_amount=200_000,
+                term_days=180,
+                interest_rate_daily=Decimal('2.0'),
+            ),
+            ProductORM(
+                flow_type=FlowType.repeater,
+                name=ProductNameType.LoyaltyLoan,
+                max_amount=100_000,
+                term_days=90,
+                interest_rate_daily=Decimal('4.3'),
+            ),
+        ]
+    session.add_all(products)
+    await session.commit()
 
 async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
     """Заполняет репозиторий тестовыми пользователями и кредитными записями.

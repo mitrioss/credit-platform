@@ -1,7 +1,6 @@
-import asyncio
+import os
 from datetime import date
 from decimal import Decimal
-import os
 from pathlib import Path
 
 import pytest
@@ -12,13 +11,16 @@ from common.types.enums import EmploymentType, ProductNameType, StatusType
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.api.v1.routers.depends import get_data_service
+from app.api.v1.routers.depends import get_data_service, get_product_service
 from app.config.config import Config
 from app.data_sources.models.base import Base
 from app.data_sources.models.profile import Profile as ProfileORM
+from app.data_sources.repositories.populate_repository import populate_products
 from app.data_sources.repositories.postgres_repository import PostgresRepository
+from app.data_sources.repositories.product_repository import ProductRepository
 from app.service import create_app
 from app.services.data_service import DataService
+from app.services.product_service import ProductService
 
 TESTS_DIR = Path(__file__).parent
 CONFIG_PATH = TESTS_DIR.parent.parent / 'app' / 'config' / 'test.yaml'
@@ -30,7 +32,7 @@ def test_postgres_url():
     if url:
         return url
     raise RuntimeError(
-        "Подними postgres-tests и сделай export DATABASE_URL_TESTS=postgresql://..."
+        'Подними postgres-tests и сделай export DATABASE_URL_TESTS=postgresql://...'
     )
 
 @pytest_asyncio.fixture(scope='function')
@@ -71,6 +73,28 @@ async def async_test_client(real_data_repository):
     ) as client:
         yield client
 
+@pytest_asyncio.fixture
+async def real_product_repository(test_session_maker):
+    """Реальный репозиторий продуктов."""
+    yield ProductRepository(test_session_maker)
+
+
+@pytest_asyncio.fixture
+async def async_test_client_with_products(real_product_repository, test_session_maker):
+    """HTTP-клиент с предзаполненными продуктами."""
+    config = Config.from_yaml(CONFIG_PATH)
+    app = create_app(config)
+
+    service = ProductService(real_product_repository)
+    app.dependency_overrides[get_product_service] = lambda: service
+
+    await populate_products(test_session_maker)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url='http://test'
+    ) as client:
+        yield client
 
 @pytest.fixture
 def test_phone():

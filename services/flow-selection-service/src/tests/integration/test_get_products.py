@@ -4,30 +4,23 @@ from common.types.enums import FlowType
 
 
 @pytest.mark.asyncio
-async def test_pioneer_get_flow(
+async def test_products_from_cache(
+    mocker,
     async_test_client,
-    mock_data_service_repo,
-    pioneer_expected_products
+    product_service,
+    mock_data_service_client,
 ):
-    mock_data_service_repo.get_user_by_phone.return_value = None
-
-    response = await async_test_client.post(
-        '/api/v1/products/',
-        json={'phone': '79923456789'}
-    )
-    data = response.json()
-
-    assert response.status_code == 200
-    assert data['flow_type'] == FlowType.pioneer
-    assert data['available_products'] == pioneer_expected_products
-
-@pytest.mark.asyncio
-async def test_repeater_get_flow(
-    async_test_client,
-    mock_data_service_repo,
-    repeater_expected_products
-):
-    mock_data_service_repo.get_user_by_phone.return_value = '79123456789'
+    """Если данные уже есть в кэше — репозиторий не вызывается."""
+    mock_data_service_client.get_user_data = mocker.AsyncMock(return_value=None)
+    cached_data = [
+        {
+            'name': 'MicroLoan',
+            'max_amount': 100000,
+            'term_days': 90,
+            'interest_rate_daily': '4.3'
+        }
+    ]
+    product_service.cache.get.return_value = cached_data
 
     response = await async_test_client.post(
         '/api/v1/products/',
@@ -36,8 +29,82 @@ async def test_repeater_get_flow(
     data = response.json()
 
     assert response.status_code == 200
+    assert data['available_products'][0]['name'] == 'MicroLoan'
+    mock_data_service_client.get_products.assert_not_awaited()
+
+@pytest.mark.asyncio
+async def test_products_from_repository(
+    mocker,
+    async_test_client,
+    product_service,
+    mock_data_service_client
+):
+    """Если в кэше нет данных — берём продукты из репозитория и сохраняем в кэш."""
+    product_service.cache.get.return_value = None
+    mock_data_service_client.get_user_data = mocker.AsyncMock(return_value=None)
+    mock_data_service_client.get_products.return_value = [
+        {
+            'name': 'ConsumerLoan',
+            'max_amount': 500000,
+            'term_days': 365,
+            'interest_rate_daily': '1.5'
+        }
+    ]
+
+    response = await async_test_client.post(
+        '/api/v1/products/',
+        json={'phone': '79123456789'}
+    )
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data['available_products'][0]['name'] == 'ConsumerLoan'
+    product_service.cache.set.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_repeater_flow(
+    mocker,
+    async_test_client,
+    product_service,
+    mock_data_service_client
+):
+    """Если пользователь найден — выбирается flow_type=repeater."""
+    product_service.cache.get.return_value = None
+
+    mock_data_service_client.get_user_data = mocker.AsyncMock(
+        return_value={
+            'phone': '79123456789',
+            'profile': {
+                'age': 35,
+                'monthly_income': 150_000_00,
+                'employment_type': 'full_time',
+                'has_property': True,
+                },
+            'history': []
+        }
+    )
+    mock_data_service_client.get_products = mocker.AsyncMock(
+        return_value=[
+            {
+                'name': 'LoyaltyLoan',
+                'max_amount': 200000,
+                'term_days': 180,
+                'interest_rate_daily': '2.5'
+            }
+        ]
+    )
+
+    response = await async_test_client.post(
+        '/api/v1/products/',
+        json={'phone': '79999999999'}
+    )
+    data = response.json()
+
+    assert response.status_code == 200
     assert data['flow_type'] == FlowType.repeater
-    assert data['available_products'] == repeater_expected_products
+    assert data['available_products'][0]['name'] == 'LoyaltyLoan'
+
+    mock_data_service_client.get_products.assert_awaited_once_with(FlowType.repeater)
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('phone', [
@@ -54,14 +121,15 @@ async def test_invalid_phones(async_test_client, phone):
 @pytest.mark.asyncio
 async def test_data_service_unavailable_returns_502(
     async_test_client,
-    mock_product_service
+    mock_data_service_client
 ):
-    mock_product_service.repository.get_user_by_phone.side_effect = (
-        DataServiceUnavailableError('Ka boom')
+    mock_data_service_client.get_user_data.side_effect = DataServiceUnavailableError(
+        'Ka-boom'
     )
 
     response = await async_test_client.post(
-        '/api/v1/products/', json={'phone': '79123456789'}
+        '/api/v1/products/',
+        json={'phone': '79123456789'}
     )
 
     assert response.status_code == 502

@@ -28,6 +28,10 @@
 - `scoring-service` работает как **Producer** — отправляет результаты скоринга в Kafka (`topic: scoring_results`).
 - `data-service` работает как **Consumer** — подписывается на этот топик и обновляет данные пользователей.
 
+## ⚙️ Redis
+
+- Добавлен Redis-клиент в `flow-selection-service` для кэширования кредитных продуктов; при первом запросе сервис обращается к data-service, далее данные берутся из Redis.
+
 ## 🚀 Как запустить инфраструктуру (Kafka + PostgreSQL) локально
 
 Kafka и PostgreSQL настроены через `docker-compose.yml` в корне проекта.
@@ -42,6 +46,7 @@ docker compose up -d
 - Zookeeper
 - Kafka
 - Kafka UI (http://localhost:8085)
+- Redis (порт `6379`)
 - PostgreSQL (основная БД)
 - PostgreSQL (тестовая БД на порту `5433`)
 - pgAdmin (http://localhost:5050)
@@ -70,6 +75,7 @@ docker compose down -v
 | `postgres` | Основная PostgreSQL для сервисов | `5432` |
 | `postgres_test` | Отдельная PostgreSQL для интеграционных тестов | `5433` |
 | `pgadmin` | Веб-интерфейс для администрирования PostgreSQL | `5050` |
+| `redis` | Кэш кредитных продуктов в flow-selection-service | `6379` |
 
 ---
 

@@ -1,6 +1,3 @@
-
-"""Маршруты API для работы с продуктами клиентов в сервисе подбора потоков."""
-
 from common.exceptions.exception import DataServiceUnavailableError
 from common.schemas.user import PhoneRequest
 from fastapi import APIRouter, Depends, HTTPException

@@ -1,6 +1,3 @@
-
-"""Схемы ответов API версии v1 для работы с продуктами."""
-
 from common.schemas.product import Product
 from common.types.enums import FlowType
 from pydantic import BaseModel

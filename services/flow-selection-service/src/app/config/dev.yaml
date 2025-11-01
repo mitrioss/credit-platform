@@ -10,3 +10,8 @@ api:
   timeout: 5
   retries: 2
   retry_delay: 1
+
+redis:
+  host: "localhost"
+  port: 6379
+  ttl: 300

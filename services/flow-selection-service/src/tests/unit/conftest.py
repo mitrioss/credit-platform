@@ -2,15 +2,12 @@ from decimal import Decimal
 
 import httpx
 import pytest
-from common.clients.base_client import Client
+import pytest_asyncio
 from common.schemas.product import Product
 from common.types.enums import ProductNameType
 
+from app.clients.data_service_client import DataServiceClient
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
-from app.data_sources.repositories.default_products import (
-    PIONEER_DEFAULT_PRODUCTS,
-    REPEATER_DEFAULT_PRODUCTS,
-)
 from app.services.product_service import ProductService
 
 
@@ -19,11 +16,10 @@ def mock_session(mocker):
     """Возвращает мок httpx.AsyncClient, чтобы избежать реальных HTTP-запросов."""
     return mocker.AsyncMock(spec=httpx.AsyncClient)
 
-
 @pytest.fixture
 def test_client(mock_session):
-    """Создаёт базовый экземпляр Client с замоканным httpx.AsyncClient."""
-    return Client(
+    """Создаёт экземпляр Client с замоканным httpx.AsyncClient для теста data-client."""
+    return DataServiceClient(
         base_url='http://test',
         timeout=5,
         retries=2,
@@ -34,28 +30,20 @@ def test_client(mock_session):
 
 @pytest.fixture
 def mock_client(mocker):
-    """Возвращает мок для DataServiceClient или другого зависимого клиента."""
+    """Возвращает мок для DataServiceClient."""
     return mocker.AsyncMock()
 
-
 @pytest.fixture
-def repo(mock_client, sample_pioneer_products, sample_repeater_products):
-    """Создаёт экземпляр DataServiceRepository с тестовыми продуктами."""
-    return DataServiceRepository(
-        data_service_client=mock_client,
-        pioneer_products=sample_pioneer_products,
-        repeater_products=sample_repeater_products,
-    )
+def test_repo(mock_client):
+    """Возвращает тестовый экземпляр DataServiceRepository."""
+    return DataServiceRepository(data_service_client=mock_client)
 
-
-@pytest.fixture
-def test_service(mocker):
+@pytest_asyncio.fixture
+async def test_service(mocker):
     """Создаёт ProductService с замоканным репозиторием."""
     mock_repo = mocker.Mock()
-    mock_repo.get_user_by_phone = mocker.AsyncMock()
-    mock_repo.get_pioneer_products.return_value = PIONEER_DEFAULT_PRODUCTS
-    mock_repo.get_repeater_products.return_value = REPEATER_DEFAULT_PRODUCTS
-    return ProductService(repository=mock_repo)
+    mock_cache = mocker.Mock()
+    return ProductService(repository=mock_repo, cache=mock_cache)
 
 
 @pytest.fixture

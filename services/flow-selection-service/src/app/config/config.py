@@ -16,7 +16,12 @@ class APIConfig(BaseModel):
     retries: int = Field(..., alias='retries')
     retry_delay: int = Field(..., alias='retry_delay')
 
+class RedisConfig(BaseModel):
+    host: str = Field(..., alias='host')
+    port: int = Field(..., alias='port')
+    ttl: int = Field(300, description='ttl')
 
 class Config(BaseConfig):
     app: AppConfig
     api: APIConfig
+    redis: RedisConfig

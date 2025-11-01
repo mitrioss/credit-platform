@@ -14,16 +14,11 @@ from app.api.v1.routers.product import product_router
 from app.clients.data_service_client import DataServiceClient
 from app.config.config import Config
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
-from app.data_sources.repositories.default_products import (
-    PIONEER_DEFAULT_PRODUCTS,
-    REPEATER_DEFAULT_PRODUCTS,
-)
+from app.external.redis.client import RedisClient
 from app.services.product_service import ProductService
 
 
 class State(TypedDict):
-    data_service_client: DataServiceClient
-    data_service_repository: DataServiceRepository
     product_service: ProductService
 
 @asynccontextmanager
@@ -40,19 +35,28 @@ async def lifespan(
             session=session
         )
 
-        data_service_repository = DataServiceRepository(
-            data_service_client=data_service_client,
-            pioneer_products=PIONEER_DEFAULT_PRODUCTS,
-            repeater_products=REPEATER_DEFAULT_PRODUCTS,
+        redis = RedisClient(
+            host=config.redis.host,
+            port=config.redis.port,
+            ttl=config.redis.ttl,
         )
 
-        product_service = ProductService(repository=data_service_repository)
+        await redis.connect()
+
+        data_service_repository = DataServiceRepository(
+            data_service_client=data_service_client,
+        )
+
+        product_service = ProductService(
+            repository=data_service_repository,
+            cache=redis
+        )
 
         yield {
-            'data_service_client': data_service_client,
-            'data_service_repository': data_service_repository,
             'product_service': product_service,
         }
+
+        await redis.disconnect()
 
 def create_app(config: Config) -> FastAPI:
     partial_lifespan = partial(lifespan, config=config)

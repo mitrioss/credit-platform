@@ -10,3 +10,8 @@ api:
   timeout: 5
   retries: 2
   retry_delay: 1
+
+redis:
+  host: "none"
+  port: 0
+  ttl: 0

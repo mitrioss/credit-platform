@@ -8,19 +8,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.data_sources.models.product import Product as ProductORM
-from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
+from app.data_sources.protocols.data_repository import UserRepositoryProtocol
 
 
 async def populate_products(session_maker: async_sessionmaker[AsyncSession]) -> None:
-    """Заполняет таблицу products начальными данными.
-       Проверяет есть ли данные перед заполнением
-    """
+    """Заполняет таблицу продуктов начальными данными, если она ещё пуста."""
     async with session_maker() as session:
         existing = await session.execute(select(ProductORM))
         if existing.scalars().first() is not None:
             return
-    async with session_maker() as session:
-         products = [
+
+        products = [
             ProductORM(
                 flow_type=FlowType.pioneer,
                 name=ProductNameType.ConsumerLoan,
@@ -64,19 +62,18 @@ async def populate_products(session_maker: async_sessionmaker[AsyncSession]) -> 
                 interest_rate_daily=Decimal('4.3'),
             ),
         ]
-    session.add_all(products)
-    await session.commit()
+        session.add_all(products)
+        await session.commit()
+
 
 async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
-    """Заполняет репозиторий тестовыми пользователями и кредитными записями.
-
-    Создает трех пользователей с различными кредитами
-    """
+    """Заполняет репозиторий тестовыми пользователями и кредитными записями."""
     profile_1 = Profile(
         age=25,
         monthly_income=50000,
         employment_type=EmploymentType.full_time,
-        has_property=False)
+        has_property=False,
+    )
     await user_repository.create_user('79990000001', profile_1)
 
     loan_1 = LoanEntry(
@@ -85,7 +82,7 @@ async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
         amount=1000000,
         issue_date=date(2025, 1, 1),
         term_days=30,
-        interest_rate_daily = Decimal('10.5'),
+        interest_rate_daily=Decimal('10.5'),
         status=StatusType.open,
         close_date=None,
     )
@@ -95,7 +92,7 @@ async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
         amount=5000000,
         issue_date=date(2025, 2, 15),
         term_days=90,
-        interest_rate_daily = Decimal('10.5'),
+        interest_rate_daily=Decimal('10.5'),
         status=StatusType.closed,
         close_date=date(2025, 5, 15),
     )
@@ -106,7 +103,8 @@ async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
         age=30,
         monthly_income=150000,
         employment_type=EmploymentType.jobless,
-        has_property=True)
+        has_property=True,
+    )
     await user_repository.create_user('79990000002', profile_2)
 
     loan_2 = LoanEntry(
@@ -115,7 +113,7 @@ async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
         amount=5000000,
         issue_date=date(2025, 2, 15),
         term_days=90,
-        interest_rate_daily = Decimal('10.5'),
+        interest_rate_daily=Decimal('10.5'),
         status=StatusType.closed,
         close_date=date(2025, 5, 15),
     )
@@ -125,10 +123,12 @@ async def populate_repository(user_repository: UserRepositoryProtocol) -> None:
         age=40,
         monthly_income=200000,
         employment_type=EmploymentType.freelance,
-        has_property=True)
+        has_property=True,
+    )
     await user_repository.create_user('79990000003', profile_3)
 
+
 def generate_loan_id(phone: str) -> str:
-        """Создаёт уникальный loan_id в формате loan_{phone}_{timestamp}."""
-        timestamp = datetime.now(UTC).strftime('%Y%m%d%H%M%S')
-        return f'loan_{phone}_{timestamp}'
+    """Создаёт уникальный идентификатор займа формата loan_{phone}_{timestamp}."""
+    timestamp = datetime.now(UTC).strftime('%Y%m%d%H%M%S')
+    return f'loan_{phone}_{timestamp}'

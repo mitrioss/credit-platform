@@ -16,14 +16,11 @@ class ProductRepository:
             self,
             flow_type: FlowType | None = None
     ) -> list[ProductSchema]:
+        """Возвращает список продуктов, при необходимости фильтруя по типу флоу."""
         async with self._session_maker() as session:
             sql_request = select(ProductORM)
-
             if flow_type:
-                sql_request = (
-                    select(ProductORM)
-                    .where(ProductORM.flow_type == flow_type)
-                )
+                sql_request = sql_request.where(ProductORM.flow_type == flow_type)
 
             result = await session.scalars(sql_request)
             products = result.all()

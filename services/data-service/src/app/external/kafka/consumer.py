@@ -26,6 +26,7 @@ class KafkaConsumer:
         self._is_running = False
 
     async def start(self) -> None:
+        """Запускает потребителя и начинает прослушивание топика."""
         try:
             await self._consumer.start()
             self._is_running = True
@@ -36,12 +37,14 @@ class KafkaConsumer:
             self._reconnect_task = asyncio.create_task(self._reconnect())
 
     async def stop(self) -> None:
+        """Останавливает потребителя и отменяет задачу чтения сообщений."""
         self._is_running = False
         if self._consume_task:
             self._consume_task.cancel()
         await self._consumer.stop()
 
     async def is_connected(self) -> bool:
+        """Проверяет доступность кластера Kafka."""
         try:
             await self._consumer.client.fetch_all_metadata()
             return True
@@ -61,6 +64,7 @@ class KafkaConsumer:
                 continue
 
     async def consume(self) -> None:
+        """Цикл потребления сообщений из Kafka."""
         async for message in self._consumer:
             await self._process_message(message)
 
@@ -80,9 +84,10 @@ class KafkaConsumer:
 
 
         await self._commit_offset()
-        logger.info('✅ Offset успешно закоммичен после успешной обработки')
+        logger.info('Offset успешно закоммичен после успешной обработки')
 
     async def _commit_offset(self) -> None:
+        """Фиксирует смещение после успешной обработки сообщения."""
         try:
             await self._consumer.commit()
             logger.info('Offset успешно закоммичен')

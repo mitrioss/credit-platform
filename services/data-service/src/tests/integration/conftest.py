@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.api.v1.routers.depends import get_data_service, get_product_service
 from app.config.config import Config
 from app.data_sources.models.base import Base
-from app.data_sources.models.profile import Profile as ProfileORM
 from app.data_sources.repositories.populate_repository import populate_products
 from app.data_sources.repositories.postgres_repository import PostgresRepository
 from app.data_sources.repositories.product_repository import ProductRepository
@@ -109,16 +108,6 @@ def test_profile():
         monthly_income=10_000_00,
         employment_type=EmploymentType.full_time,
         has_property=True
-    )
-
-@pytest.fixture
-def profile_orm():
-    return ProfileORM(
-        phone='79123456789',
-        age=25,
-        monthly_income=10_000,
-        employment_type=EmploymentType.freelance.value,
-        has_property=False,
     )
 
 @pytest.fixture

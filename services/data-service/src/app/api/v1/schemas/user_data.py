@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class UserDataResponse(BaseModel):
+    """Ответ API с данными пользователя и историей его займов."""
     phone: Annotated[
         PhoneStr,
         Field(

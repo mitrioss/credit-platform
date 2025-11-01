@@ -11,11 +11,13 @@ from app.services.data_service import DataService
 
 
 class ScoringServiceConsumer(KafkaConsumer):
+    """Обрабатывает события `pioneer_accepted` и `repeater_accepted` от скоринга."""
     def __init__(self, kafka_config: KafkaConfig, data_service: DataService) -> None:
         super().__init__(kafka_config)
         self._data_service = data_service
 
     async def handle_message(self, message_data: dict[str, Any]) -> None:
+        """Определяет тип события и делегирует обработку конкретным методам."""
         version = message_data.get('version')
         if version != 1:
             logger.warning(f'Пропущено сообщение с неподдерживаемой версией: {version}')
@@ -64,7 +66,7 @@ class ScoringServiceConsumer(KafkaConsumer):
             raise
 
     async def _handle_repeater(self, data: dict[str, Any], phone: str) -> None:
-        """Добавляет новую запись в историю"""
+        """Добавляет новую запись в историю."""
         loan_entry_data = data.get('history_entry')
         if not loan_entry_data:
             logger.error(f'Неверное событие repeater_accepted: {data}')

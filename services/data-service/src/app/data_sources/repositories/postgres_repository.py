@@ -1,4 +1,3 @@
-
 from typing import cast
 
 from common.schemas.loan import LoanEntry as LoanEntrySchema
@@ -18,6 +17,7 @@ class PostgresRepository:
         self._session_maker = session_maker
 
     async def get_user_by_phone(self, phone: str) -> ProfileSchema | None:
+        """Возвращает профиль пользователя по номеру телефона или None."""
         async with self._session_maker() as session:
             profile_orm = await session.scalar(
                 select(ProfileORM).where(ProfileORM.phone == phone)
@@ -28,6 +28,7 @@ class PostgresRepository:
             return ProfileSchema.model_validate(profile_orm, from_attributes=True)
 
     async def get_history_by_phone(self, phone: str) -> list[LoanEntrySchema]:
+        """Возвращает историю займов пользователя, отсортированную по дате выдачи."""
         async with self._session_maker() as session:
             result = await session.scalars(
                 select(LoanEntryORM)
@@ -43,6 +44,7 @@ class PostgresRepository:
             ]
 
     async def create_user(self, phone: str, profile: ProfileSchema) -> None:
+        """Создаёт запись профиля, если пользователь с номером ещё отсутствует."""
         async with self._session_maker.begin() as session:
             existing = await session.scalar(
                 select(ProfileORM).where(ProfileORM.phone == phone)
@@ -53,6 +55,7 @@ class PostgresRepository:
             session.add(ProfileORM(phone=phone, **profile.model_dump()))
 
     async def update_user(self, phone: str, profile: ProfileSchema) -> None:
+        """Обновляет профиль пользователя."""
         async with self._session_maker.begin() as session:
             profile_orm = await session.scalar(
                 select(ProfileORM).where(ProfileORM.phone == phone)
@@ -66,6 +69,7 @@ class PostgresRepository:
             profile_orm.has_property = profile.has_property
 
     async def create_loan_entry(self, phone: str, loan_entry: LoanEntrySchema) -> None:
+        """Добавляет новую запись о кредите, если такого loan_id ещё нет."""
         async with self._session_maker.begin() as session:
             profile = await session.scalar(
                 select(ProfileORM).where(ProfileORM.phone == phone)
@@ -89,6 +93,7 @@ class PostgresRepository:
             phone: str,
             loan_entry: LoanEntryUpdateSchema
     ) -> None:
+        """Обновляет статус и дату закрытия существующего кредита."""
         async with self._session_maker.begin() as session:
             profile = await session.scalar(
                 select(ProfileORM).where(ProfileORM.phone == phone)

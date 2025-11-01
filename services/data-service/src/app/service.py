@@ -11,8 +11,8 @@ from fastapi import FastAPI
 
 from app.api.v1.routers.data import data_router
 from app.config.config import Config, KafkaConfig
-from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
-from app.data_sources.protocols.product_repository_protocol import (
+from app.data_sources.protocols.data_repository import UserRepositoryProtocol
+from app.data_sources.protocols.product_repository import (
     ProductRepositoryProtocol,
 )
 from app.data_sources.repositories.populate_repository import (

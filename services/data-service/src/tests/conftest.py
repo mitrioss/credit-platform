@@ -18,6 +18,7 @@ CONFIG_PATH = TESTS_DIR.parent / 'app' / 'config' / 'test.yaml'
 
 @pytest_asyncio.fixture
 async def kafka_config():
+    """Загружает KafkaConfig из тестового YAML."""
     config = Config.from_yaml(CONFIG_PATH)
     return KafkaConfig(
             host=config.kafka.host,

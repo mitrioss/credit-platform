@@ -29,6 +29,20 @@ async def get_products(
     ] = None,
     service: ProductService = Depends(get_product_service)
 ) -> list[Product]:
+    """Получает список продуктов с учётом опционального фильтра по типу флоу.
+
+    Args:
+        flow_type: Тип флоу (`pioneer` или `repeater`), используемый для фильтрации.
+        service: Сервис, предоставляющий доступ к продуктам.
+
+    Raises:
+        HTTPException:
+            422 - неверные параметры запроса,
+            500 - внутренняя ошибка сервера.
+
+    Returns:
+        list[Product]: Список доступных продуктов.
+    """
     try:
         return await service.get_products(flow_type)
     except ValidationError as e:

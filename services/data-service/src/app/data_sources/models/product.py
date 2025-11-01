@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 
 from common.types.enums import FlowType, ProductNameType
@@ -10,8 +9,8 @@ from app.data_sources.models.base import Base
 
 class Product(Base):
     """Кредитные продукты"""
-    __tablename__ = 'products'
 
+    __tablename__ = 'products'
     id: Mapped[int] = mapped_column(primary_key=True)
 
     flow_type: Mapped[FlowType] = mapped_column(

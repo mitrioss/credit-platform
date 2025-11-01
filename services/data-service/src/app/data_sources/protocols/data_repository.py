@@ -5,6 +5,7 @@ from common.schemas.profile import Profile
 
 
 class UserRepositoryProtocol(Protocol):
+    """Описывает операции для чтения и изменения профиля и кредитной истории."""
     async def get_user_by_phone(self, phone: str) -> Profile | None: ...
 
     async def get_history_by_phone(self, phone: str) -> list[LoanEntry]: ...

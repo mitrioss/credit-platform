@@ -3,7 +3,7 @@ from common.schemas.profile import Profile
 from common.schemas.user_data_request import UserDataRequest
 
 from app.api.v1.schemas.user_data import UserDataResponse
-from app.data_sources.protocols.data_repository_protocol import UserRepositoryProtocol
+from app.data_sources.protocols.data_repository import UserRepositoryProtocol
 from app.services.exceptions import DataNotFoundError, InvalidUserDataError
 
 

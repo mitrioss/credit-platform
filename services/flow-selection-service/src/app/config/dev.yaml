@@ -1,17 +1,17 @@
 app:
-  host: "127.0.0.1"
+  host: "0.0.0.0"
   port: 8000
   debug: true
   title: "flow-selection-service"
   version: "0.1.0"
 
 api:
-  data_service_url: "http://127.0.0.1:8002"
+  data_service_url: "http://data-service:8002"
   timeout: 5
   retries: 2
   retry_delay: 1
 
 redis:
-  host: "localhost"
+  host: "redis"
   port: 6379
   ttl: 300

@@ -1,5 +1,5 @@
 app:
-  host: "127.0.0.1"
+  host: "0.0.0.0"
   port: 8002
   debug: true
   title: "data-service"
@@ -9,8 +9,8 @@ storage:
   type: "postgres"
 
 kafka:
-  host: "0.0.0.0"
-  port: 9092
+  host: "kafka"
+  port: 29092
   session_timeout_ms: 10000
   retry_timeout_ms: 2000
   topic: "scoring_results"

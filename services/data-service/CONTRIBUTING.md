@@ -6,6 +6,7 @@
 
 - Python ^3.12
 - [Poetry](https://python-poetry.org/)
+- Docker + Docker Compose (для быстрой работы с инфраструктурой)
 
 ## Проверка окружения
 
@@ -13,9 +14,23 @@
 ```bash
 python --version  # Должен быть 3.12 или выше
 poetry --version
+docker compose version
 ```
 
-## Настройка
+## Быстрый старт через docker-compose
+
+В корне репозитория находится обновлённый `docker-compose.yml`, который:
+- поднимает Kafka, Redis, PostgreSQL, pgAdmin и Kafka UI;
+- прогоняет Alembic миграции в контейнере `migrations`;
+- собирает локальный образ `data-service` (см. `services/data-service/Dockerfile`) и запускает его на `http://localhost:8002`.
+
+```bash
+docker compose up -d postgres kafka pgadmin kafka-ui migrations data-service
+```
+
+> ⚠️ Сервис внутри compose использует hostnames `postgres` и `kafka`. При локальном запуске вне контейнера используйте `localhost` и опубликованные порты (`5432`, `9092`).
+
+## Настройка для локального запуска на хосте
 
 ## Миграции через Alembic
 
@@ -102,6 +117,22 @@ python services/data-service/src/app/service.py -c services/data-service/src/app
 
 После запуска проверьте:
 1. Swagger UI доступен по адресу: http://localhost:8002/docs
+2. Если сервис работает внутри docker-compose, API доступен по `http://data-service:8002` для остальных контейнеров.
+
+## Запуск из Docker-образа
+
+1. Сборка локального образа:
+```bash
+docker compose build data-service
+```
+2. Запуск только этого контейнера (инфраструктура должна быть уже поднята):
+```bash
+docker compose up data-service
+```
+3. Для отладки можно переопределить конфиг:
+```bash
+docker compose run --rm data-service python services/data-service/src/app/service.py -c services/data-service/src/app/config/dev.yaml
+```
 
 ## Запуск тестов
 
@@ -156,3 +187,10 @@ poetry run ruff check src
 cd services/data-service
 poetry run ruff check --fix src
 ```
+
+## Перед отправкой MR
+- `poetry run ruff check src`
+- `poetry run mypy src`
+- `poetry run pytest -v`
+- `docker compose build data-service` (убедитесь, что Dockerfile собирается без ошибок)
+- Обновите `README.md` / `CHANGELOG.md`, если меняется внешний интерфейс или инфраструктура (см. корневой README для актуальной информации).

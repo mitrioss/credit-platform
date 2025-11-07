@@ -1,0 +1,68 @@
+# --- Python caches ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pkl
+*.log
+
+# --- Virtual environments ---
+.venv/
+env/
+venv/
+*/.venv/
+*/env/
+*/venv/
+
+# --- Poetry / build artifacts ---
+*.egg-info/
+*.egg/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+htmlcov/
+.cache/
+__pypackages__/
+dist/
+build/
+
+# --- Git / IDE ---
+.git/
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+*.code-workspace
+
+# --- Docker ---
+Dockerfile
+Dockerfile.*
+docker-compose.yml
+docker-compose.override.yml
+
+# --- Tests ---
+**/tests/
+**/test_*.py
+
+# --- Project-specific temporary stuff ---
+**/.alembic/
+*.db
+*.sqlite
+*.bak
+*.tmp
+*.swp
+*.swo
+
+# --- Docs / metadata ---
+*.md
+*.rst
+CHANGELOG.md
+README.md
+
+# --- Logs ---
+*.log
+logs/
+**/logs/

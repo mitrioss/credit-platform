@@ -32,9 +32,10 @@
 
 - Добавлен Redis-клиент в `flow-selection-service` для кэширования кредитных продуктов; при первом запросе сервис обращается к data-service, далее данные берутся из Redis.
 
-## 🚀 Как запустить инфраструктуру (Kafka + PostgreSQL) локально
+## 🚀 Как запустить
 
 Kafka и PostgreSQL настроены через `docker-compose.yml` в корне проекта.
+Тот же compose-файл собирает локальные образы сервисов и прогоняет миграции.
 
 ### ▶️ Запуск
 
@@ -43,13 +44,14 @@ docker compose up -d
 ```
 
 Эта команда запустит:
-- Zookeeper
-- Kafka
-- Kafka UI (http://localhost:8085)
-- Redis (порт `6379`)
-- PostgreSQL (основная БД)
-- PostgreSQL (тестовая БД на порту `5433`)
-- pgAdmin (http://localhost:5050)
+- Zookeeper, Kafka и Kafka UI (http://localhost:8085) — со встроенными healthchecks и хранением данных в volume `kafka_data`.
+- Redis (порт `6379`) — кэш для flow-selection-service.
+- PostgreSQL + pgAdmin (http://localhost:5050); данные БД живут в volume `postgres_data`.
+- Контейнер `migrations`, который один раз применит `alembic upgrade head` к PostgreSQL.
+- Контейнеры приложений:
+  - `data-service` (http://localhost:8002)
+  - `scoring-service` (http://localhost:8001)
+  - `flow-selection-service` (http://localhost:8000)
 
 ### ⏹️ Остановка
 
@@ -70,12 +72,15 @@ docker compose down -v
 | Контейнер | Назначение | Порт |
 |------------|-------------|------|
 | `zookeeper` | Координатор Kafka брокеров | `2181` |
-| `kafka` | Основной брокер Kafka | `9092` |
+| `kafka` | Основной брокер Kafka (внешний порт `9092`, внутренний `29092`) | `9092` |
 | `kafka-ui` | Веб-интерфейс для просмотра топиков, сообщений и состояния | `8085` |
 | `postgres` | Основная PostgreSQL для сервисов | `5432` |
-| `postgres_test` | Отдельная PostgreSQL для интеграционных тестов | `5433` |
 | `pgadmin` | Веб-интерфейс для администрирования PostgreSQL | `5050` |
 | `redis` | Кэш кредитных продуктов в flow-selection-service | `6379` |
+| `migrations` | Контейнер, прогоняющий Alembic миграции | — |
+| `data-service` | API для профилей/займов, потребитель Kafka | `8002` |
+| `scoring-service` | Продюсер Kafka для результатов скоринга | `8001` |
+| `flow-selection-service` | Определяет тип клиента и возвращает продукты | `8000` |
 
 ---
 
@@ -109,6 +114,20 @@ export DATABASE_URL="postgresql+asyncpg://shift_user:shift_password@localhost:54
 ```bash
 export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhost:5433/test_data_service"
 ```
+
+> 💡 Когда сервисы запускаются внутри docker-compose, они используют hostnames `postgres`, `kafka`, `redis`, `data-service`. При обращении с хоста используйте `localhost` и опубликованные порты.
+
+## 🐳 Dockerfile'ы сервисов
+- `services/data-service/Dockerfile`
+- `services/scoring-service/Dockerfile`
+- `services/flow-selection-service/Dockerfile`
+
+Каждый Dockerfile:
+1. Собирает зависимости через Poetry в builder-слое.
+2. Копирует общий пакет `services/common`.
+3. Запускает соответствующий `service.py`, принимая путь к конфигу через аргументы (`CMD ["-c", ".../config/dev.yaml"]`).
+
+Эти образы используются как локально (`docker compose up`), так и в GitLab CI (jobs `*_build` / `*_push`).
 
 ## 🧪 Тестирование
 

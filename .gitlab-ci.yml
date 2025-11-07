@@ -4,7 +4,10 @@ stages:
   - linting
   - type-checking
   - testing
+  - build
+  - push
 
+# === БАЗОВЫЙ ШАБЛОН ДЛЯ PYTHON JOB ===
 .base:
   tags:
     - docker
@@ -14,17 +17,40 @@ stages:
     - pip install poetry
   rules:
     - if: '$CI_COMMIT_BRANCH'
-      changes:
-        - "**/*.py"
-        - "**/*.toml"
-        - "**/*.lock"
-        - "**/*.yml"
       when: on_success
-    - changes:
-        - "**.md"
-      when: never
-    - when: never
 
+# === ШАБЛОН ДЛЯ СБОРКИ DOCKER-ОБРАЗОВ ===
+.docker_build_base:
+  image: docker:27.1.1
+  stage: build
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_BUILDKIT: 1
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" "$CI_REGISTRY"
+  script:
+    - echo "Building $SERVICE_NAME image..."
+    - docker build -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" -f $DOCKERFILE_PATH .
+
+# === ШАБЛОН ДЛЯ PUSH В РЕЕСТР ===
+.docker_push_base:
+  image: docker:27.1.1
+  stage: push
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" "$CI_REGISTRY"
+  script:
+    - echo "Pushing $SERVICE_NAME..."
+    - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
+    - docker tag "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" "$CI_REGISTRY_IMAGE/$SERVICE_NAME:latest"
+    - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:latest"
+
+# === FLOW-SELECTION SERVICE ===
 flow_selection_lint:
   extends: .base
   stage: linting
@@ -58,6 +84,27 @@ flow_selection_test:
     - poetry install --no-root
     - poetry run pytest --cov=app
 
+flow_selection_build:
+  extends: .docker_build_base
+  variables:
+    SERVICE_NAME: "flow-selection-service"
+    DOCKERFILE_PATH: "services/flow-selection-service/Dockerfile"
+  rules:
+    - changes:
+        - "services/flow-selection-service/**/*"
+      when: on_success
+
+flow_selection_push:
+  extends: .docker_push_base
+  variables:
+    SERVICE_NAME: "flow-selection-service"
+  needs: ["flow_selection_build"]
+  rules:
+    - changes:
+        - "services/flow-selection-service/**/*"
+      when: on_success
+
+# === SCORING SERVICE ===
 scoring_lint:
   extends: .base
   stage: linting
@@ -91,6 +138,27 @@ scoring_test:
     - poetry install --no-root
     - poetry run pytest --cov=app
 
+scoring_build:
+  extends: .docker_build_base
+  variables:
+    SERVICE_NAME: "scoring-service"
+    DOCKERFILE_PATH: "services/scoring-service/Dockerfile"
+  rules:
+    - changes:
+        - "services/scoring-service/**/*"
+      when: on_success
+
+scoring_push:
+  extends: .docker_push_base
+  variables:
+    SERVICE_NAME: "scoring-service"
+  needs: ["scoring_build"]
+  rules:
+    - changes:
+        - "services/scoring-service/**/*"
+      when: on_success
+
+# === DATA SERVICE ===
 data_service_lint:
   extends: .base
   stage: linting
@@ -128,7 +196,7 @@ data_service_test:
       alias: postgres-test
       command: ["postgres", "-c", "fsync=off"]
   script:
-    - apt-get update && apt-get install -y netcat-openbsd
+    - apt-get update -qq && apt-get install -y -q netcat-openbsd
     - cd $PROJECT_DIR
     - export PYTHONPATH="$PWD/src"
     - poetry install --no-root
@@ -136,6 +204,26 @@ data_service_test:
     - until nc -z $POSTGRES_HOST 5432; do echo "waiting for postgres..."; sleep 1; done
     - echo "PostgreSQL is ready!"
     - poetry run pytest --cov=app
+
+data_service_build:
+  extends: .docker_build_base
+  variables:
+    SERVICE_NAME: "data-service"
+    DOCKERFILE_PATH: "services/data-service/Dockerfile"
+  rules:
+    - changes:
+        - "services/data-service/**/*"
+      when: on_success
+
+data_service_push:
+  extends: .docker_push_base
+  variables:
+    SERVICE_NAME: "data-service"
+  needs: ["data_service_build"]
+  rules:
+    - changes:
+        - "services/data-service/**/*"
+      when: on_success
 
 cache:
   key:
@@ -145,4 +233,3 @@ cache:
   paths:
     - /root/.cache/pypoetry
     - /root/.cache/pip
-    

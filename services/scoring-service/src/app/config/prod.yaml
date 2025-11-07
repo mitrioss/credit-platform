@@ -12,7 +12,7 @@ api:
   retry_delay: 1
   
 kafka:
-  host: "localhost"
-  port: 9092
+  host: "kafka"
+  port: 29092
   timeout_ms: 1000
   topic: "scoring_results"

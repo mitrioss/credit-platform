@@ -4,6 +4,7 @@
 
 - Python ^3.12
 - [Poetry](https://python-poetry.org/)
+- Docker + Docker Compose (для Redis, Kafka, Data Service)
 
 ## Проверка окружения
 
@@ -11,7 +12,22 @@
 ```bash
 python --version  # Должен быть 3.12 или выше
 poetry --version
+docker compose version
 ```
+
+## Быстрый старт через docker-compose
+
+Корневой `docker-compose.yml` теперь одновременно собирает образ `flow-selection-service`, поднимает Redis, Kafka, Data Service и остальные сервисы.
+
+```bash
+docker compose up -d redis kafka data-service flow-selection-service
+```
+
+- Внутри сети сервис слушает `0.0.0.0:8000`.
+- Обращается к Data Service по `http://data-service:8002`.
+- Работает с Redis `redis:6379`.
+
+> Если запускаете сервис вне Docker, отредактируйте `src/app/config/dev.yaml`, чтобы указать `data_service_url: http://localhost:8002` и `redis.host: localhost`.
 
 ## Настройка
 
@@ -72,7 +88,23 @@ python services/flow-selection-service/src/app/service.py -c services/flow-selec
 ### Проверка работоспособности
 
 После запуска проверьте:
-1. Swagger UI доступен по адресу: http://localhost:8001/docs
+1. Swagger UI доступен по адресу: http://localhost:8000/docs
+2. При работе внутри docker-compose API доступен другим контейнерам по `http://flow-selection-service:8000`.
+
+## Запуск из Docker-образа
+
+1. Сборка:
+```bash
+docker compose build flow-selection-service
+```
+2. Запуск (инфраструктура должна быть уже запущена):
+```bash
+docker compose up flow-selection-service
+```
+3. Отладка:
+```bash
+docker compose run --rm flow-selection-service python services/flow-selection-service/src/app/service.py -c services/flow-selection-service/src/app/config/dev.yaml
+```
 
 ## Запуск тестов
 
@@ -130,3 +162,10 @@ poetry run ruff check src
 cd services/flow-selection-service
 poetry run ruff check --fix src
 ```
+
+## Перед отправкой MR
+- `poetry run ruff check src`
+- `poetry run mypy src`
+- `poetry run pytest -v`
+- `docker compose build flow-selection-service`
+- Обновите `README.md` / `CHANGELOG.md`, если меняются внешний API, зависимости или инфраструктура.

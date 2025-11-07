@@ -1,18 +1,18 @@
 app:
-  host: "127.0.0.1"
+  host: "0.0.0.0"
   port: 8001
   debug: true
   title: "scoring-service"
   version: "0.1.0"
 
 api:
-  data_service_url: "http://127.0.0.1:8002"
+  data_service_url: "http://data-service:8002"
   timeout: 5
   retries: 2
   retry_delay: 1
 
 kafka:
-  host: "0.0.0.0"
-  port: 9092
+  host: "kafka"
+  port: 29092
   timeout_ms: 2000
   topic: "scoring_results"

@@ -2,6 +2,18 @@
 
 ## Общие изменения
 
+### 07.11.2025
+
+#### Добавлено
+- В репозиторий добавлен `.dockerignore`, исключающий кеши, тестовые артефакты и документацию из контекста сборки Docker/CI.
+- Подготовлены единые multi-stage Dockerfile'ы для `data-service`, `flow-selection-service` и `scoring-service`, которые устанавливают зависимости через Poetry и используются в compose и CI.
+- В `docker-compose` добавлены сервисы `migrations`, `data-service`, `scoring-service` и `flow-selection-service`, собираемые из локального репозитория; для Postgres и Kafka настроены именованные volume'ы.
+
+#### Изменено
+- Стек окружения в `docker-compose` получил имена контейнеров, политики `restart: unless-stopped`, healthcheck'и Kafka/Postgres и замену `postgres_test` на миграционный контейнер; Redis перенесён в общий INFRA-блок.
+- GitLab CI расширен стадиями `build` и `push`, шаблонами `.docker_build_base`/`.docker_push_base` и jobs на сборку/публикацию образов всех сервисов; data-service тесты ускорены за счёт тихой установки зависимостей.
+- Управление зависимостями: `httpx` перенесён в runtime-зависимости, а `pytest-asyncio` и `pytest-mock` вынесены в dev-группу Poetry.
+
 ### 01.11.2025
 
 #### Добавлено
@@ -36,6 +48,12 @@
 --- 
 
 ## Data Service
+
+### 07.11.2025
+
+#### Изменено
+- Dev-конфигурация слушает `0.0.0.0`, чтобы сервис работал внутри контейнера, и подключается к Kafka по `kafka:29092`.
+- Prod-конфигурация переключена на хранилище PostgreSQL и тот же Kafka-брокер `kafka:29092`.
 
 ### 31.10.2025
 
@@ -166,6 +184,12 @@
 
 ## Scoring Service
 
+### 07.11.2025
+
+#### Изменено
+- Dev-конфигурация слушает `0.0.0.0`, обращается к data-service по `http://0.0.0.0:8002` и использует Kafka-хост `kafka:29092`.
+- Prod-конфигурация Kafka обновлена на `kafka:29092`, чтобы совпадать с docker-compose стеком.
+
 ### 24.10.2025
 
 #### Добавлено
@@ -252,6 +276,15 @@
 ---
 
 ## Flow Selection Service
+
+### 07.11.2025
+
+#### Добавлено
+- В prod-конфигурации описан блок Redis (host/port/TTL), чтобы повторить dev-настройки.
+
+#### Изменено
+- Dev-конфигурация слушает `0.0.0.0`, ходит в data-service по `http://data-service:8002` и Redis в docker-compose по имени `redis`.
+
 
 ### 01.11.2025
 

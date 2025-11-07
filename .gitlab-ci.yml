@@ -23,6 +23,8 @@ stages:
 .docker_build_base:
   image: docker:27.1.1
   stage: build
+  tags:
+    - docker 
   services:
     - docker:dind
   variables:
@@ -38,6 +40,8 @@ stages:
 .docker_push_base:
   image: docker:27.1.1
   stage: push
+  tags:
+    - docker 
   services:
     - docker:dind
   variables:

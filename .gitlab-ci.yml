@@ -21,37 +21,20 @@ stages:
 
 # === ШАБЛОН ДЛЯ СБОРКИ DOCKER-ОБРАЗОВ ===
 .docker_build_base:
-  image: docker:27.1.1
   stage: build
   tags:
-    - docker
-  services:
-    - name: docker:dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
-    DOCKER_BUILDKIT: 1
+    - shell
   before_script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
     - echo "Building $SERVICE_NAME image..."
-    - docker build -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" -f $DOCKERFILE_PATH .
+    - docker build -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" -f "$DOCKERFILE_PATH" .
 
 # === ШАБЛОН ДЛЯ PUSH В РЕЕСТР ===
 .docker_push_base:
-  image: docker:27.1.1
   stage: push
   tags:
-    - docker
-  services:
-    - name: docker:dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
+    - shell
   before_script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:

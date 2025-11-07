@@ -14,7 +14,7 @@ async def test_get_products_success(mocker, test_client):
     result = await test_client.get_products(FlowType.pioneer)
 
     assert result == [{'name': 'Loan'}]
-    test_client.get.assert_awaited_once_with(f'/api/v1/products?flow_type={FlowType.pioneer}')
+    test_client.get.assert_awaited_once_with(f'/api/v1/products?flow_type={FlowType.pioneer.value}')
 
 
 @pytest.mark.asyncio

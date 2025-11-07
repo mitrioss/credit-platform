@@ -27,7 +27,7 @@ class DataServiceClient(Client):
               или вернул ошибку.
         """
         try:
-            return await self.get(f'/api/v1/products?flow_type={flow_type}')
+            return await self.get(f'/api/v1/products?flow_type={flow_type.value}')
 
         except ClientHttpError as e:
             raise DataServiceUnavailableError(

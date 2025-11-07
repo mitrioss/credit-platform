@@ -39,7 +39,7 @@ class ProductService:
         if products is not None:
             return FlowResponse(flow_type=flow_type, available_products=products)
 
-        products = await self.repository.get_products(flow_type.value)
+        products = await self.repository.get_products(flow_type)
 
         await self.cache.set(cache_key, [p.model_dump(mode='json') for p in products])
 

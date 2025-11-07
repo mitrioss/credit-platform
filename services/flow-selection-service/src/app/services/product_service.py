@@ -1,5 +1,3 @@
-"""Бизнес-логика подбора продуктов с учётом истории клиента и кэширования."""
-
 from common.types.enums import FlowType
 
 from app.api.v1.schemas.schema import FlowResponse
@@ -41,7 +39,7 @@ class ProductService:
         if products is not None:
             return FlowResponse(flow_type=flow_type, available_products=products)
 
-        products = await self.repository.get_products(flow_type)
+        products = await self.repository.get_products(flow_type.value)
 
         await self.cache.set(cache_key, [p.model_dump(mode='json') for p in products])
 

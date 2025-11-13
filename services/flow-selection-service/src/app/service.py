@@ -1,5 +1,6 @@
 import argparse
 import logging
+import os
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -82,16 +83,16 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "-c", "--config",
+        '-c', '--config',
         type=str,
         required=False,
-        help="Path to configuration file",
+        help='Path to configuration file',
     )
     options, _ = parser.parse_known_args(sys.argv[1:])
 
-    config_file = options.config or os.getenv("CONFIG_FILE")
+    config_file = options.config or os.getenv('CONFIG_FILE')
     if not config_file:
-        raise RuntimeError("CONFIG_FILE env var or --config argument is required")
+        raise RuntimeError('CONFIG_FILE env var or --config argument is required')
 
     config = Config.from_yaml(config_file)
 

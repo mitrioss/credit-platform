@@ -6,9 +6,11 @@ metadata:
 spec:
   template:
     spec:
+      imagePullSecrets:
+        - name: gitlab-regcred
       containers:
         - name: migrate
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:63c955be
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:b773e5bc
           workingDir: /app/services/data-service
           command: ["sh", "-c", "alembic upgrade head"]
           env:

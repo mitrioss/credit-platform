@@ -19,7 +19,8 @@ depends_on: str | Sequence[str] | None = None
 USERNAME = os.getenv('USERNAME', '').strip()
 def upgrade() -> None:
     """Upgrade schema."""
-    op.create_table('products',
+    op.create_table(
+        f'{USERNAME}_products',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column(
         'flow_type',
@@ -54,4 +55,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.drop_table('products')
+    op.drop_table(f'{USERNAME}_products')

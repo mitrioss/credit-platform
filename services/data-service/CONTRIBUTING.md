@@ -102,6 +102,8 @@ kubectl apply -n $NAMESPACE -f services/data-service/manifest/secret.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/deployment.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/service.yaml
 
+kubectl get jobs -n $NAMESPACE
+kubectl describe pod -n $NAMESPACE data-service-dsapronov-
 kubectl get pods -n $NAMESPACE -l app=data-service
 kubectl port-forward -n $NAMESPACE svc/data-service-dsapronov 8082:8002
 curl -f http://localhost:8082/health/ready

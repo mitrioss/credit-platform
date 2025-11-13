@@ -22,8 +22,12 @@ class Profile(Base):
     age: Mapped[int] = mapped_column(Integer, nullable=False)
     monthly_income: Mapped[int] = mapped_column(Integer, nullable=False)
     employment_type: Mapped[EmploymentType] = mapped_column(
-        Enum(EmploymentType, name='EmploymentType'),
-        nullable=False)
+        Enum(
+            EmploymentType,
+            name=f'{USERNAME}_EmploymentType' if USERNAME else 'EmploymentType'
+        ),
+        nullable=False
+    )
     has_property: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     history: Mapped[list['LoanEntry']] = relationship(

@@ -10,7 +10,7 @@ spec:
         - name: gitlab-regcred
       containers:
         - name: migrate
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:2776e8c0
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:b4094fdc
           workingDir: /app/services/data-service
           command: ["sh", "-c", "alembic upgrade head"]
           env:

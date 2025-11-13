@@ -22,7 +22,10 @@ class Product(Base):
     )
 
     name: Mapped[ProductNameType] = mapped_column(
-        Enum(ProductNameType, name='product_name_type'),
+        Enum(
+            ProductNameType,
+            name=f'{USERNAME}_product_name_type' if USERNAME else 'product_name_type'
+        ),
         unique=True,
         nullable=False
     )

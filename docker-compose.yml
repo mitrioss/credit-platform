@@ -73,6 +73,15 @@ services:
         interval: 5s
         timeout: 5s
         retries: 20
+  
+  postgres_test:
+    image: postgres:17-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: test_data_service
 
   pgadmin:
     image: dpage/pgadmin4:9.9

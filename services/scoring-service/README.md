@@ -4,24 +4,23 @@
 
 ## 📁 Структура проекта
 
-Примерная структура каталога `scoring-service` (основные файлы и папки):
-
 ```text
 scoring-service/
-├─ README.md
+├─ README.md                    # Описание проекта (этот файл)
+├─ CONTRIBUTING.md              # Инструкции для запуска
+├─ Dockerfile                   # Сборка контейнера
+├─ manifest/                    # Kubernetes-манифесты
 ├─ src/
-│  └─ app/
-│     ├─ service.py              # точка входа сервиса
-│     ├─ api/
-│     │  └─ v1/
-│     │     ├─ routers/          # HTTP-роутеры
-│     │     └─ schemas/          # Pydantic-схемы запросов/ответов
-│     ├─ data_sources/
-│     │  ├─ protocols/           # интерфейсы репозиториев
-│     │  └─ repositories/        # реализации доступа к данным
-│     ├─ domain/                 # доменные сущности (loan_record)
-│     └─ services/               # бизнес-логика скоринга
-└─ tests/                        # unit и integration тесты
+   ├─ tests/                    # unit и integration тесты
+   └─ app/
+      ├─ api/            # FastAPI роутеры и схемы
+      ├─ clients/        # Клиенты для внешних сервисов (data-service)
+      ├─ config/         # Конфигурация приложения
+      ├─ data_sources/   # протоколы и репозитории доступа к данным
+      ├─ domain/         # доменные сущности (loan_record)
+      ├─ external/       # Внешние интеграции
+      ├─ services/       # бизнес-логика скоринга
+      └─ service.py      # Точка входа FastAPI
 ```
 
 Примечание: при старте приложения локальная/тестовая база данных автоматически заполняется тестовыми данными (пользователями).
@@ -234,3 +233,8 @@ await self.producer.send(event, key=user.phone)
     - Product(name=`LoyaltyLoan`, max_amount=`500_000_00`, term_days=`180`, interest_rate_daily=`15`)
 
 Эти записи создаются в `populate_repository(repo: UserRepository)` при запуске приложения.
+
+## 📘 Дополнительно
+
+- Руководство по локальному запуску, docker-compose, тестам, линтингам и Kubernetes вынесено в `services/scoring-service/CONTRIBUTING.md`.
+- Секция «Kubernetes» описывает структуру манифестов, а «Перед MR» — финальный чек-лист.

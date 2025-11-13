@@ -10,6 +10,7 @@ import httpx
 import uvicorn
 from fastapi import FastAPI
 
+from app.api.v1.routers.health import health_router
 from app.api.v1.routers.scoring import scoring_router
 from app.clients.data_service_client import DataServiceClient
 from app.config.config import Config, KafkaConfig
@@ -72,6 +73,7 @@ def create_app(config: Config) -> FastAPI:
     )
 
     app.include_router(scoring_router)
+    app.include_router(health_router)
 
     return app
 

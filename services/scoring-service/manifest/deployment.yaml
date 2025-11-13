@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scoring-service-dsapronov
+  namespace: test
+  labels:
+    student: dsapronov
+    app: scoring-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scoring-service
+      student: dsapronov
+  template:
+    metadata:
+      labels:
+        app: scoring-service
+        student: dsapronov
+    spec:
+      containers:
+        - name: scoring-service
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/scoring-service:dcf5b117
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              memory: "100Mi"
+              cpu: "100m"
+          ports:
+            - containerPort: 8001
+          envFrom:
+            - configMapRef:
+                name: app-config-dsapronov
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 10
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 2

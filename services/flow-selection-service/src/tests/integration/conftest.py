@@ -46,3 +46,30 @@ async def async_test_client(product_service):
         base_url='http://test'
     ) as client:
         yield client
+
+
+@pytest.fixture
+def setup_health_dependencies(mocker, async_test_client):
+    """Возвращает app c настроенными зависимостями для health checks."""
+    app = async_test_client._transport.app
+
+    def set_mocks(data_service_status: bool = True):
+        mock_product_service = mocker.AsyncMock()
+        mock_repository = mocker.AsyncMock()
+        mock_client = mocker.AsyncMock()
+
+        if data_service_status:
+            mock_client.get = mocker.AsyncMock(return_value=None)
+        else:
+            mock_client.get = mocker.AsyncMock(
+                side_effect=ConnectionError('data-service недоступен')
+            )
+
+        mock_repository.client = mock_client
+        mock_product_service.repository = mock_repository
+
+        app.dependency_overrides[get_product_service] = lambda: mock_product_service
+
+        return app
+
+    return set_mocks

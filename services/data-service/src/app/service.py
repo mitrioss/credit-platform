@@ -10,6 +10,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from app.api.v1.routers.data import data_router
+from app.api.v1.routers.health import health_router
 from app.config.config import Config, KafkaConfig
 from app.data_sources.protocols.data_repository import UserRepositoryProtocol
 from app.data_sources.protocols.product_repository import (
@@ -30,6 +31,7 @@ from app.services.product_service import ProductService
 class State(TypedDict):
     data_service: DataService
     product_service: ProductService
+    consumer: ScoringServiceConsumer
 
 @asynccontextmanager
 async def lifespan(
@@ -65,7 +67,8 @@ async def lifespan(
 
     yield {
         'data_service': data_service,
-        'product_service': product_service
+        'product_service': product_service,
+        'consumer': consumer
     }
 
     await consumer.stop()
@@ -80,6 +83,7 @@ def create_app(config: Config) -> FastAPI:
     )
 
     app.include_router(data_router)
+    app.include_router(health_router)
 
     return app
 

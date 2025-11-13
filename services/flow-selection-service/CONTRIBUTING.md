@@ -1,171 +1,110 @@
-# Локальный запуск flow-selection-service
+# Flow Selection Service — Contributing Guide
 
 ## Требования
-
-- Python ^3.12
+- Python 3.12+
 - [Poetry](https://python-poetry.org/)
 - Docker + Docker Compose (для Redis, Kafka, Data Service)
 
-## Проверка окружения
-
-Убедитесь, что у вас установлены все необходимые компоненты:
+Проверьте окружение:
 ```bash
-python --version  # Должен быть 3.12 или выше
+python --version
 poetry --version
 docker compose version
 ```
 
-## Быстрый старт через docker-compose
+## Быстрый старт (docker-compose)
 
-Корневой `docker-compose.yml` теперь одновременно собирает образ `flow-selection-service`, поднимает Redis, Kafka, Data Service и остальные сервисы.
-
+`docker-compose.yml` в корне репозитория собирает образ сервиса и поднимает зависимости.
 ```bash
 docker compose up -d redis kafka data-service flow-selection-service
 ```
 
 - Внутри сети сервис слушает `0.0.0.0:8000`.
-- Обращается к Data Service по `http://data-service:8002`.
-- Работает с Redis `redis:6379`.
+- HTTP-клиент обращается к Data Service по `http://data-service:8002`.
+- Redis доступен по `redis:6379`.
 
-> Если запускаете сервис вне Docker, отредактируйте `src/app/config/dev.yaml`, чтобы указать `data_service_url: http://localhost:8002` и `redis.host: localhost`.
+> Если запускаете сервис вне Docker, обновите `src/app/config/dev.yaml`, указав `data_service_url: http://localhost:8002` и `redis.host: localhost`.
 
-## Настройка
+## Локальный запуск из исходников
 
-### Есть два способа запуска сервиса:
-
-#### Способ 1: Быстрый старт через Poetry
-
-1. Установите зависимости в корне проекта:
-
+### Вариант 1 — Poetry
 ```bash
-cd /путь/к/end2end-project  # перейдите в корень проекта
 poetry install
-```
-
-2. Переходим в директорию микросервиса
-```bash
 cd services/flow-selection-service
-```
-
-3. Настройте переменные окружения:
-
-```bash
 export PYTHONPATH="$PWD/src"
-```
-
-4. Запустите сервис:
-```bash
 poetry run python src/app/service.py -c src/app/config/dev.yaml
 ```
 
-#### Способ 2: Через активацию виртуального окружения
-
-1. Установите зависимости:
-
+### Вариант 2 — активированное виртуальное окружение
 ```bash
-cd /путь/к/end2end-project
-poetry install  
-```
-2. Активируйте виртуальное окружение:
-
-```bash
-poetry env activate # Выведет команду для активации окружения
-source /ваш-путь-до-проекта/end2end-project/.venv/bin/activate
+poetry install
+poetry env activate  # команда для активации появится в выводе
+source .venv/bin/activate  # пример
+cd services/flow-selection-service
+export PYTHONPATH="$PWD/src"
+python src/app/service.py -c src/app/config/dev.yaml
 ```
 
-3. Настройте переменные окружения:
+После старта проверьте, что Swagger доступен на http://localhost:8000/docs.
 
-```bash
-export PYTHONPATH="$PWD/services/flow-selection-service/src"
-```
-
-4. Запустите сервис:
-
-```bash
-python services/flow-selection-service/src/app/service.py -c services/flow-selection-service/src/app/config/dev.yaml
-```
-
-### Проверка работоспособности
-
-После запуска проверьте:
-1. Swagger UI доступен по адресу: http://localhost:8000/docs
-2. При работе внутри docker-compose API доступен другим контейнерам по `http://flow-selection-service:8000`.
-
-## Запуск из Docker-образа
-
-1. Сборка:
+## Docker-образ
 ```bash
 docker compose build flow-selection-service
-```
-2. Запуск (инфраструктура должна быть уже запущена):
-```bash
-docker compose up flow-selection-service
-```
-3. Отладка:
-```bash
-docker compose run --rm flow-selection-service python services/flow-selection-service/src/app/service.py -c services/flow-selection-service/src/app/config/dev.yaml
+docker compose up flow-selection-service           # инфраструктура должна быть запущена
+docker compose run --rm flow-selection-service \
+  python services/flow-selection-service/src/app/service.py -c services/flow-selection-service/src/app/config/dev.yaml
 ```
 
-## Запуск тестов
-
-Для тестирования используется pytest.
-Сервис содержит как юнит-тесты, так и интеграционные.
-
-### Настройка
-
-1. Перейдите в нужную директорию
-
+## Тесты
 ```bash
 cd services/flow-selection-service
-```
-
-2.  Активируйте виртуальное окружение:
-
-```bash
 export PYTHONPATH="$PWD/src"
-```
 
-### Запуск всех тестов сервиса
-```bash
 poetry run pytest -v
-```
-
-### Только юнит-тесты:
-
-```bash
 poetry run pytest src/tests/unit -v
-```
-
-### Только интеграционные тесты:
-```bash
 poetry run pytest src/tests/integration -v
 ```
 
-## Локальная проверка кода
-Код проверяется с помощью Ruff  и mypy.
-
-### Проверка типов
+## Проверки кода
 ```bash
 cd services/flow-selection-service
 poetry run mypy src
-```
-
-### Проверка стиля кода
-```bash
-cd services/flow-selection-service
 poetry run ruff check src
-```
-
-### Автоматическое исправление
-
-```bash
-cd services/flow-selection-service
 poetry run ruff check --fix src
 ```
+
+## Kubernetes
+
+Манифесты лежат в `services/flow-selection-service/manifest/`:
+- `configmap.yaml` — параметры FastAPI, клиента Data Service и Redis (`host/port/ttl/prefix`).
+- `secret.yaml` — пароль Redis (`REDIS_PASSWORD`).
+- `deployment.yaml`, `service.yaml` — объекты `flow-selection-service-dsapronov`.
+
+### Подготовка
+1. Обновите `API_DATA_SERVICE_URL`, `REDIS_PREFIX` и другие настройки, если требуется.
+2. Убедитесь, что образ в `deployment.yaml` указывает на актуальный тег:
+   ```
+   shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/flow-selection-service:<tag>
+   ```
+
+### Применение и проверка
+```bash
+export NAMESPACE=test
+kubectl apply -n $NAMESPACE -f services/flow-selection-service/manifest/configmap.yaml
+kubectl apply -n $NAMESPACE -f services/flow-selection-service/manifest/secret.yaml
+kubectl apply -n $NAMESPACE -f services/flow-selection-service/manifest/deployment.yaml
+kubectl apply -n $NAMESPACE -f services/flow-selection-service/manifest/service.yaml
+
+kubectl get pods -n $NAMESPACE -l app=flow-selection-service
+kubectl port-forward -n $NAMESPACE svc/flow-selection-service-dsapronov 8080:8000
+curl -f http://localhost:8080/health/ready
+```
+
+Readiness-проба обращается к `data-service /health/live`; если зависимость недоступна, под останется в состоянии `Unready`.
 
 ## Перед отправкой MR
 - `poetry run ruff check src`
 - `poetry run mypy src`
 - `poetry run pytest -v`
 - `docker compose build flow-selection-service`
-- Обновите `README.md` / `CHANGELOG.md`, если меняются внешний API, зависимости или инфраструктура.
+- Обновите `README.md` / `CHANGELOG.md`, если изменили API или инфраструктуру.

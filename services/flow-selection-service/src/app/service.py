@@ -10,6 +10,7 @@ import httpx
 import uvicorn
 from fastapi import FastAPI
 
+from app.api.v1.routers.health import health_router
 from app.api.v1.routers.product import product_router
 from app.clients.data_service_client import DataServiceClient
 from app.config.config import Config
@@ -39,6 +40,7 @@ async def lifespan(
             host=config.redis.host,
             port=config.redis.port,
             ttl=config.redis.ttl,
+            prefix=config.redis.prefix,
         )
 
         await redis.connect()
@@ -68,6 +70,7 @@ def create_app(config: Config) -> FastAPI:
     )
 
     app.include_router(product_router)
+    app.include_router(health_router)
 
     return app
 

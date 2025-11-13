@@ -11,7 +11,11 @@ from common.types.enums import EmploymentType, ProductNameType, StatusType
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.api.v1.routers.depends import get_data_service, get_product_service
+from app.api.v1.routers.depends import (
+    get_consumer,
+    get_data_service,
+    get_product_service,
+)
 from app.config.config import Config
 from app.data_sources.models.base import Base
 from app.data_sources.repositories.populate_repository import populate_products
@@ -142,3 +146,35 @@ def test_loan_entry_updated():
         status=StatusType.closed,
         close_date=date(2025, 10, 10)
     )
+
+@pytest.fixture
+def setup_health_dependencies(mocker, async_test_client):
+    """Возвращает app c настроенными зависимостями для health checks."""
+    app = async_test_client._transport.app
+
+    def set_mocks(
+        postgres_status: bool = True,
+        kafka_status: bool = True,
+    ):
+        """ Настраивает моки для health check тестов."""
+        mock_service = mocker.AsyncMock()
+        mock_repo = mocker.AsyncMock()
+
+        if postgres_status:
+            mock_repo.check_connection = mocker.AsyncMock(return_value=True)
+        else:
+            mock_repo.check_connection = mocker.AsyncMock(
+                side_effect=ConnectionError('PostgreSQL недоступен')
+            )
+
+        mock_service.data_repository = mock_repo
+
+        mock_consumer = mocker.AsyncMock()
+        mock_consumer.is_connected = mocker.AsyncMock(return_value=kafka_status)
+
+        app.dependency_overrides[get_data_service] = lambda: mock_service
+        app.dependency_overrides[get_consumer] = lambda: mock_consumer
+
+        return app
+
+    return set_mocks

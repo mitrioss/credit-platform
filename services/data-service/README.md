@@ -2,27 +2,30 @@
 
 Микросервис хранит профили пользователей и их кредитную историю, принимает события из `scoring-service` и предоставляет HTTP API для чтения/изменения данных.
 
-## Структура проекта
+## 📁 Структура проекта
 
 ```
 services/data-service/
-├── src/
-│   └── app/                # Основной код приложения
-│       ├── api/            # FastAPI роутеры и схемы
-│       ├── data_sources/   # Репозитории и протоколы доступа к данным
-│       │   ├── session.py           # Инициализирует движок и фабрику сессий
-│       │   ├── alembic/             # Миграции
-│       │   ├── models/              # Модели данных
-│       │   ├── protocols/           # Protocols для репозиториев
-│       │   └── repositories/        # Реализации репозиториев (in-memory, SQL)
-│       ├── services/       # Бизнес-логика (сервисы)
-│       └── service.py      # Точка входа FastAPI
-│
-│   └── tests/              # Тесты (unit и integration)
-│
-├── pyproject.toml          # Зависимости и настройки Poetry
-├── README.md               # Описание сервиса
-├── CONTRIBUTING.md         # Гайд для запуска сервиса
+├─ README.md                    # Описание проекта (этот файл)
+├─ CONTRIBUTING.md              # Инструкции для запуска
+├─ Dockerfile                   # Сборка контейнера
+├─ alembic.ini                  # Конфигурация Alembic для миграций
+├─ manifest/                    # Kubernetes-манифесты
+└─ src/
+   ├─ tests/                    # unit и integration тесты
+   └─ app/
+      ├─ api/            # FastAPI роутеры и схемы
+      ├─ config/         # Конфигурация приложения
+      ├─ data_sources/   # Репозитории и протоколы доступа к данным
+      │   ├─ session.py           # Инициализирует движок и фабрику сессий
+      │   ├─ alembic/             # Миграции
+      │   ├─ models/              # Модели данных
+      │   ├─ protocols/           # Protocols для репозиториев
+      │   └─ repositories/        # Реализации репозиториев
+      ├─ external/       # Внешние интеграции
+      ├─ services/       # Бизнес-логика (сервисы)
+      └─ service.py      # Точка входа FastAPI
+
 ```
 
 ## 🎯 Функционал
@@ -291,10 +294,13 @@ kafka:
   group_id: data-service-group
 ```
 
-**group_id** - без него у меня Consumer не хотел запускаться.
-
 ## ⚙️ Технологии
 
 - FastAPI, Pydantic, SQLAlchemy (async) + PostgreSQL.
 - Kafka (AIOKafkaProducer/Consumer).
 - Pytest (unit + integration), Ruff, mypy.
+
+## 📘 Дополнительно
+
+- Инструкции по локальному запуску, docker-compose, тестам и развёртыванию Kubernetes находятся в `services/data-service/CONTRIBUTING.md`.
+- Там же — гайды по Alembic-миграциям и чек-лист перед merge request.

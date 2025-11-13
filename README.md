@@ -2,7 +2,6 @@
 
 Этот репозиторий содержит систему из трёх микросервисов для автоматического подбора кредитных продуктов клиентам на основе их данных. Общие модели и клиенты вынесены в пакет `services/common`.
 
-
 ## 🧩 Архитектура
 
 Система состоит из следующих микросервисов:
@@ -28,11 +27,58 @@
 - `scoring-service` работает как **Producer** — отправляет результаты скоринга в Kafka (`topic: scoring_results`).
 - `data-service` работает как **Consumer** — подписывается на этот топик и обновляет данные пользователей.
 
+
+### Как это работает
+
+#### 1️⃣ Scoring-service (Producer)
+- После успешного скоринга клиенту формирует событие через `EventFactory`.
+- Отправляет JSON-сообщение в топик `scoring_results` с ключом `phone`.
+- Kafka гарантирует, что все события с одним `phone` будут обрабатываться **в порядке отправки**.
+
+#### 2️⃣ Data-service (Consumer)
+- Подписывается на топик `scoring_results`.
+- Обрабатывает события двух типов:
+  - `pioneer_accepted` → создаёт/обновляет профиль и создает первую запись истории.
+  - `repeater_accepted` → добавляет новую запись в историю.
+- Проверяет идемпотентность (`loan_id` не должен дублироваться).
+- Коммитит offset только после успешной обработки.
+
+---
+
 ## ⚙️ Redis
 
-- Добавлен Redis-клиент в `flow-selection-service` для кэширования кредитных продуктов; при первом запросе сервис обращается к data-service, далее данные берутся из Redis.
+- Redis-клиент в `flow-selection-service` для кэширования кредитных продуктов; при первом запросе сервис обращается к data-service, далее данные берутся из Redis.
 
-## 🚀 Как запустить
+## ☸️ Развёртывание в Kubernetes
+
+Каждый микросервис поставляется с набором манифестов в `services/<service>/manifest`. Каталоги содержат `ConfigMap`, `Secret`, `Deployment` и `Service`, уже подготовленные под namespace `test`, лейбл `student=dsapronov` и HTTP-пробы `/health/live`, `/health/ready`.
+
+### Требования
+- Настроенный `kubectl` с контекстом Shift (`kubectl config use-context shift-yc`).
+- Доступ к namespace `test` (или замените переменную окружения).
+- Актуальные образы в реестре `shift.gitlab.yandexcloud.net` (отредактируйте поле `spec.template.spec.containers[].image` перед применением).
+
+### Базовый сценарий развёртывания
+```bash
+export NAMESPACE=test
+
+# Настройка переменных окружения сервиса
+kubectl apply -n $NAMESPACE -f services/<service>/manifest/configmap.yaml
+kubectl apply -n $NAMESPACE -f services/<service>/manifest/secret.yaml  # если есть
+
+# Основные объекты
+kubectl apply -n $NAMESPACE -f services/<service>/manifest/deployment.yaml
+kubectl apply -n $NAMESPACE -f services/<service>/manifest/service.yaml
+
+# Проверка готовности
+kubectl get pods -n $NAMESPACE -l app=<service>
+kubectl port-forward svc/<service>-dsapronov 8080:8000  # пример
+curl -f http://localhost:8080/health/ready
+```
+
+> ℹ️ Детальные инструкции по окружению, локальному запуску, тестам и Kubernetes находятся в файлах `services/<service>/CONTRIBUTING.md` (см. разделы «Быстрый старт», «Kubernetes»).
+
+## 🚀 Быстрый запуск
 
 Kafka и PostgreSQL настроены через `docker-compose.yml` в корне проекта.
 Тот же compose-файл собирает локальные образы сервисов и прогоняет миграции.
@@ -59,13 +105,11 @@ docker compose up -d
 docker compose down
 ```
 
-Если нужно удалить все данные Kafka (все топики и сообщения):
+Если нужно удалить все данные:
 
 ```bash
 docker compose down -v
 ```
-
----
 
 ## 🧱 Контейнеры docker-compose
 
@@ -84,23 +128,17 @@ docker compose down -v
 
 ---
 
+## 🐳 Dockerfile'ы сервисов
+- `services/data-service/Dockerfile`
+- `services/scoring-service/Dockerfile`
+- `services/flow-selection-service/Dockerfile`
 
-## 🧠 Как это работает
+Каждый Dockerfile:
+1. Собирает зависимости через Poetry в builder-слое.
+2. Копирует общий пакет `services/common`.
+3. Запускает соответствующий `service.py`, принимая путь к конфигу через аргументы (`CMD ["-c", ".../config/dev.yaml"]`).
 
-### 1️⃣ Scoring-service (Producer)
-- После успешного скоринга клиенту формирует событие через `EventFactory`.
-- Отправляет JSON-сообщение в топик `scoring_results` с ключом `phone`.
-- Kafka гарантирует, что все события с одним `phone` будут обрабатываться **в порядке отправки**.
-
-### 2️⃣ Data-service (Consumer)
-- Подписывается на топик `scoring_results`.
-- Обрабатывает события двух типов:
-  - `pioneer_accepted` → создаёт/обновляет профиль и создает первую запись истории.
-  - `repeater_accepted` → добавляет новую запись в историю.
-- Проверяет идемпотентность (`loan_id` не должен дублироваться).
-- Коммитит offset только после успешной обработки.
-
----
+Эти образы используются как локально (`docker compose up`), так и в GitLab CI (jobs `*_build` / `*_push`).
 
 ## Конфигурация
 
@@ -117,21 +155,13 @@ export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhos
 
 > 💡 Когда сервисы запускаются внутри docker-compose, они используют hostnames `postgres`, `kafka`, `redis`, `data-service`. При обращении с хоста используйте `localhost` и опубликованные порты.
 
-## 🐳 Dockerfile'ы сервисов
-- `services/data-service/Dockerfile`
-- `services/scoring-service/Dockerfile`
-- `services/flow-selection-service/Dockerfile`
-
-Каждый Dockerfile:
-1. Собирает зависимости через Poetry в builder-слое.
-2. Копирует общий пакет `services/common`.
-3. Запускает соответствующий `service.py`, принимая путь к конфигу через аргументы (`CMD ["-c", ".../config/dev.yaml"]`).
-
-Эти образы используются как локально (`docker compose up`), так и в GitLab CI (jobs `*_build` / `*_push`).
+---
 
 ## 🧪 Тестирование
 
 Каждый сервис содержит юнит- и интеграционные тесты в `services/<имя>/src/tests/`.
+
+---
 
 ## 📚 Дополнительные материалы
 

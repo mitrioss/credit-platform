@@ -20,6 +20,7 @@ class RedisConfig(BaseModel):
     host: str = Field(..., alias='host')
     port: int = Field(..., alias='port')
     ttl: int = Field(300, description='ttl')
+    prefix: str = Field(..., alias='prefix')
 
 class Config(BaseConfig):
     app: AppConfig

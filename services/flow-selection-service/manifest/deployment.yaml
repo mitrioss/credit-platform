@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flow-selection-service-dsapronov
+  namespace: test
+  labels:
+    student: dsapronov
+    app: flow-selection-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flow-selection-service
+      student: dsapronov
+  template:
+    metadata:
+      labels:
+        app: flow-selection-service
+        student: dsapronov
+    spec:
+      containers:
+        - name: flow-selection-service
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/flow-selection-service:dcf5b117
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              memory: "100Mi"
+              cpu: "100m"
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config-dsapronov
+            - secretRef:
+                name: redis-credentials-dsapronov
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 10
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 2

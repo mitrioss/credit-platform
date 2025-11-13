@@ -44,9 +44,9 @@ class KafkaConsumer:
         await self._consumer.stop()
 
     async def is_connected(self) -> bool:
-        """Проверяет доступность кластера Kafka."""
+        """Проверяет доступность Kafka."""
         try:
-            await self._consumer.client.fetch_all_metadata()
+            await self._consumer._client.fetch_all_metadata()
             return True
         except Exception:
             logger.error('Kafka is not available')

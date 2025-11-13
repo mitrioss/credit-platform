@@ -3,7 +3,7 @@ from typing import cast
 from common.schemas.loan import LoanEntry as LoanEntrySchema
 from common.schemas.loan import LoanEntryUpdate as LoanEntryUpdateSchema
 from common.schemas.profile import Profile as ProfileSchema
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.data_sources.models.loan import LoanEntry as LoanEntryORM
@@ -15,6 +15,11 @@ class PostgresRepository:
 
     def __init__(self, session_maker: async_sessionmaker[AsyncSession]):
         self._session_maker = session_maker
+
+    async def check_connection(self) -> None:
+        """Проверяет подключение к Postgres (выбрасывает исключение при ошибке)."""
+        async with self._session_maker() as session:
+            await session.execute(text('SELECT 1;'))
 
     async def get_user_by_phone(self, phone: str) -> ProfileSchema | None:
         """Возвращает профиль пользователя по номеру телефона или None."""

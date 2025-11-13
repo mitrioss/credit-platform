@@ -8,11 +8,18 @@ from redis.asyncio import Redis
 
 class RedisClient:
     """Реализация редиса для кэширования"""
-    def __init__(self, host: str, port: int, ttl: int):
+    def __init__(self, host: str, port: int, ttl: int, prefix: str = ''):
         self._host = host
         self._port = port
         self._ttl = ttl
+        self._prefix = prefix
         self._client: Redis | None = None
+
+    def _add_prefix_key(self, key: str) -> str:
+        """Добавляет префикс к ключу."""
+        if not self._prefix:
+            return key
+        return f'{self._prefix}:{key}'
 
     async def connect(self) -> None:
         """Создаёт подключение к Redis."""
@@ -38,32 +45,35 @@ class RedisClient:
         if not self._client:
             return None
         try:
-            value = await self._client.get(key)
+            full_key = self._add_prefix_key(key)
+            value = await self._client.get(full_key)
             if value is None:
                 return None
             return json.loads(value)
         except Exception as e:
-            logger.warning(f'Redis недоступен при GET-{key}: {e}')
+            logger.warning(f'Redis недоступен при GET-{full_key}: {e}')
             return None
 
     async def set(self, key: str, value: Any) -> None:
         if not self._client:
             return
         try:
+            full_key = self._add_prefix_key(key)
             await self._client.set(
-                key,
+                full_key,
                 json.dumps(value, ensure_ascii=False),
                 ex=self._ttl
             )
 
         except Exception as e:
-            logger.warning(f'Redis недоступен при SET-{key}: {e}')
+            logger.warning(f'Redis недоступен при SET-{full_key}: {e}')
 
     async def delete(self, key: str) -> None:
         """Удалить значение по ключу."""
         if not self._client:
             return
         try:
-            await self._client.delete(key)
+            full_key = self._add_prefix_key(key)
+            await self._client.delete(full_key)
         except Exception as e:
-                logger.warning(f'Redis недоступен при DELETE-{key}: {e}')
+                logger.warning(f'Redis недоступен при DELETE-{full_key}: {e}')

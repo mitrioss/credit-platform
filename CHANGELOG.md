@@ -49,6 +49,18 @@
 
 ## Data Service
 
+### 12.11.2025
+
+#### Добавлено
+- Появился каталог `services/data-service/manifest` с Deployment/Service/ConfigMap/Secret для namespace `test`, лейблами `student=dsapronov` и готовыми HTTP-пробами `/health/live`, `/health/ready`.
+- В API появился `/health`-роутер: `live` проверяет только процесс, а `ready` параллельно валидирует подключение к PostgreSQL и Kafka через `TaskGroup`.
+- `PostgresRepository` получил метод `check_connection`, который выполняет `SELECT 1` для health-check'ов.
+- Лайфспан FastAPI теперь сохраняет экземпляр `ScoringServiceConsumer` в `request.state`, чтобы readiness-маршрут мог проверять Kafka.
+
+#### Изменено
+- `KafkaConsumer.is_connected` использует `_client.fetch_all_metadata()`, чтобы корректно отлавливать недоступность брокера.
+- В `routers/depends.py` добавлен get_consumer для `routers/health.py`
+
 ### 07.11.2025
 
 #### Изменено
@@ -184,6 +196,12 @@
 
 ## Scoring Service
 
+### 13.11.2025
+
+#### Добавлено
+- Добавлен `/health`-роутер: liveness возвращает 200 OK, а readiness через `TaskGroup` одновременно дергает `data-service /health/live` и проверяет подключение Kafka-продюсера; при любой ошибке отдаётся 503.
+- Создан каталог `services/scoring-service/manifest` (Deployment/Service/ConfigMap) для namespace `test` c лейблами `student=dsapronov` и HTTP-пробами `/health/live`, `/health/ready`.
+
 ### 07.11.2025
 
 #### Изменено
@@ -276,6 +294,12 @@
 ---
 
 ## Flow Selection Service
+
+### 10.11.2025
+
+#### Добавлено
+- Конфигурации (`dev/prod/test.yaml`, ConfigMap) расширены параметром `redis.prefix`, а `RedisClient` научился добавлять префикс к каждому ключу — это позволяет делить один Redis между студентами.
+- Добавлен `/health`-роутер: liveness проверяет только процесс, readiness обращается к `data-service /health/live` и отвечает 503 при ошибке.
 
 ### 07.11.2025
 

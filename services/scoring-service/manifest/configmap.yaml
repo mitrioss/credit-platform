@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-dsapronov
+  namespace: test
+  labels:
+    student: dsapronov
+    app: scoring-service
+data:
+  APP_HOST: "0.0.0.0"
+  APP_PORT: "8001"
+  APP_DEBUG: "true"
+  APP_TITLE: "scoring-service"
+  APP_VERSION: "0.1.0"
+
+  API_DATA_SERVICE_URL: "http://data-service-dsapronov:8002"
+  API_TIMEOUT: "5"
+  API_RETRIES: "2"
+  API_RETRY_DELAY: "1"
+
+  KAFKA_HOST: "infra-kafka.infra.svc.cluster.local"
+  KAFKA_PORT: "9092"
+  KAFKA_TIMEOUT_MS: "2000"
+  KAFKA_TOPIC: "dsapronov_scoring_results"

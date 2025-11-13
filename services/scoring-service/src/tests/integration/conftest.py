@@ -123,3 +123,36 @@ def expected_product_for_repeater():
         'term_days': 3650,
         'interest_rate_daily': '2.0',
     }
+
+
+@pytest.fixture
+def setup_health_dependencies(mocker, async_test_client):
+    """Возвращает app c настроенными зависимостями для health checks."""
+    app = async_test_client._transport.app
+
+    def set_mocks(
+            data_service_status: bool = True,
+            kafka_status: bool = True,
+    ):
+        mock_scoring_service = mocker.AsyncMock()
+        mock_repository = mocker.AsyncMock()
+        mock_client = mocker.AsyncMock()
+
+        if data_service_status:
+            mock_client.get = mocker.AsyncMock(return_value=None)
+        else:
+            mock_client.get = mocker.AsyncMock(
+                side_effect=ConnectionError('data-service недоступен')
+            )
+        mock_producer = mocker.AsyncMock()
+        mock_producer.is_connected = mocker.AsyncMock(return_value=kafka_status)
+
+        mock_repository.client = mock_client
+        mock_scoring_service.repository = mock_repository
+        mock_scoring_service.producer = mock_producer
+
+        app.dependency_overrides[get_scoring_service] = lambda: mock_scoring_service
+
+        return app
+
+    return set_mocks

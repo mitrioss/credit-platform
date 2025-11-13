@@ -2,6 +2,27 @@
 
 Микросервис для определения типа клиента по номеру телефона и возврата списка доступных кредитных продуктов.
 
+## 📁 Структура проекта
+
+```
+flow-selection-service/
+├─ README.md                    # Описание проекта (этот файл)
+├─ CONTRIBUTING.md              # Инструкции для запуска
+├─ Dockerfile                   # Сборка контейнера
+├─ manifest/                    # Kubernetes-манифесты
+└─ src/
+   ├─ tests/                    # unit и integration тесты
+   └─ app/
+      ├─ api/            # FastAPI роутеры и схемы
+      ├─ clients/        # HTTP-клиенты внешних сервисов
+      ├─ config/         # Конфигурация приложения
+      ├─ data_sources/       # протоколы и репозитории доступа к данным
+      ├─ external/       # Внешние интеграции
+      ├─ services/           # бизнес-логика
+      └─ service.py      # Точка входа FastAPI
+
+```
+
 ## 🎯 Функционал
 
 - Принимает POST-запрос с номером телефона.
@@ -20,6 +41,7 @@
   - `retries` / `retry_delay` — поведение повторных попыток при обращении к API Data Service.
   - `redis.host` / `redis.port` — параметры подключения к Redis.
   - `redis.ttl` — длительность хранения данных.
+  - `redis.prefix` — Префикс, который будет добавлен перед ключом.
 
 Пример ожиданий при вызове: сервис делает GET-запрос `GET {DATA_SERVICE_URL}/api/v1/user-data?phone=79123456789` и ожидает структуру профиля, определённую в схеме Data Service. При отсутствии данных (404) клиент считается новым (`pioneer`).
 
@@ -70,12 +92,7 @@ Content-Type: application/json
 http://127.0.0.1:8000/docs
 ```
 
-## ⚙️ Конфигурация и запуск
+## 📘 Дополнительно
 
-- Настройки сервиса лежат в `src/app/config/dev.yaml` (локально) и `test.yaml` (для тестов).
-- В docker-compose добавлен контейнер `redis`, достаточно выполнить `docker compose up -d`.
-
-## 🧪 Тесты
-
-- Юнит-тесты сервиса: `poetry run pytest src/tests/unit`.
-- Интеграционные тесты API: `poetry run pytest src/tests/integration`.
+- Все инструкции по локальному запуску, docker-compose, тестам и Kubernetes собраны в `services/flow-selection-service/CONTRIBUTING.md`.
+- Там же находится чек-лист перед merge request и команды для Ruff/mypy.

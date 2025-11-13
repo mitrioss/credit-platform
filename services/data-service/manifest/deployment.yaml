@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-service-dsapronov
+  namespace: test
+  labels:
+    student: dsapronov
+    app: data-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: data-service
+      student: dsapronov
+  template:
+    metadata:
+      labels:
+        app: data-service
+        student: dsapronov
+    spec:
+      containers:
+        - name: data-service
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:dcf5b117
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              memory: "100Mi"
+              cpu: "100m"
+          ports:
+            - containerPort: 8002
+          envFrom:
+            - configMapRef:
+                name: app-config-dsapronov
+            - secretRef:
+                name: db-credentials-dsapronov
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8002
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 10
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8002
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 2

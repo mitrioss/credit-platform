@@ -36,4 +36,3 @@ COPY services/common ./services/common
 COPY services/flow-selection-service/src ./services/flow-selection-service/src
 
 ENTRYPOINT ["python", "services/flow-selection-service/src/app/service.py"]
-CMD ["-c", "services/flow-selection-service/src/app/config/dev.yaml"]

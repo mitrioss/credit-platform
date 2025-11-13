@@ -7,18 +7,23 @@ metadata:
     student: dsapronov
     app: scoring-service
 data:
-  APP_HOST: "0.0.0.0"
-  APP_PORT: "8001"
-  APP_DEBUG: "true"
-  APP_TITLE: "scoring-service"
-  APP_VERSION: "0.1.0"
+  config.yaml: |
+    app:
+      host: "0.0.0.0"
+      port: 8001
+      debug: true
+      title: "scoring-service"
+      version: "0.1.0"
 
-  API_DATA_SERVICE_URL: "http://data-service-dsapronov:8002"
-  API_TIMEOUT: "5"
-  API_RETRIES: "2"
-  API_RETRY_DELAY: "1"
+    api:
+      data_service_url: "http://data-service-dsapronov:8002"
+      timeout: 5
+      retries: 2
+      retry_delay: 1
 
-  KAFKA_HOST: "infra-kafka.infra.svc.cluster.local"
-  KAFKA_PORT: "9092"
-  KAFKA_TIMEOUT_MS: "2000"
-  KAFKA_TOPIC: "dsapronov_scoring_results"
+    kafka:
+      host: "infra-kafka.infra.svc.cluster.local"
+      port: 9092
+      session_timeout_ms: 2000
+      retry_timeout_ms: 2000
+      topic: "dsapronov_scoring_results"

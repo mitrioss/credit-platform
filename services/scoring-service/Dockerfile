@@ -36,4 +36,3 @@ COPY services/common ./services/common
 COPY services/scoring-service/src ./services/scoring-service/src
 
 ENTRYPOINT ["python", "services/scoring-service/src/app/service.py"]
-CMD ["-c", "services/scoring-service/src/app/config/dev.yaml"]

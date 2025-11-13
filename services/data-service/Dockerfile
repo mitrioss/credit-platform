@@ -37,4 +37,3 @@ COPY services/data-service/src ./services/data-service/src
 COPY services/data-service/alembic.ini ./services/data-service/alembic.ini
 
 ENTRYPOINT ["python", "services/data-service/src/app/service.py"]
-CMD ["-c", "services/data-service/src/app/config/dev.yaml"]

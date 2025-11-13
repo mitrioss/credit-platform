@@ -22,7 +22,7 @@ spec:
         - name: gitlab-regcred
       containers:
         - name: data-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:5c0c1be5
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:6cb3f885
           imagePullPolicy: IfNotPresent
           resources:
             limits:
@@ -41,7 +41,7 @@ spec:
           volumeMounts:
             - name: config-volume
               mountPath: /app/config/config.yaml
-              subPath: app.yaml
+              subPath: config.yaml
 
           livenessProbe:
             httpGet:

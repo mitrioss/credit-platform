@@ -84,16 +84,19 @@ def main() -> None:
     )
 
     parser = argparse.ArgumentParser()
-    parser .add_argument(
-        '-c',
-        '--config',
+    parser.add_argument(
+        "-c", "--config",
+        required=False,
         type=str,
-        required=True,
-        help='Path to configuration file',
     )
-    options, _ = parser.parse_known_args(sys.argv[1:])
 
-    config = Config.from_yaml(options.config)
+    options, _ = parser.parse_known_args(sys.argv[1:])
+    config_file = options.config or os.getenv("CONFIG_FILE")
+
+    if not config_file:
+        raise RuntimeError("CONFIG_FILE env var or --config must be provided")
+
+    config = Config.from_yaml(config_file)
 
     app = create_app(config)
 

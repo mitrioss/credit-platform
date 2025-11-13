@@ -7,16 +7,22 @@ metadata:
     student: dsapronov
     app: flow-selection-service
 data:
-  APP_HOST: "0.0.0.0"
-  APP_PORT: "8000"
-  APP_DEBUG: "true"
-  APP_TITLE: "flow-selection-service"
-  APP_VERSION: "0.1.0"  
-  API_DATA_SERVICE_URL: "http://data-service-dsapronov:8002"
-  API_TIMEOUT: "5"
-  API_RETRIES: "2"
-  API_RETRY_DELAY: "1"  
-  REDIS_HOST: "redis-master.infra.svc.cluster.local"
-  REDIS_PORT: "6379"
-  REDIS_TTL: "300"
-  REDIS_PREFIX: "dsapronov"
+  config.yaml: |
+    app:
+      host: "0.0.0.0"
+      port: 8000
+      debug: true
+      title: "flow-selection-service"
+      version: "0.1.0"
+
+    api:
+      data_service_url: "http://data-service-dsapronov:8002"
+      timeout: 5
+      retries: 2
+      retry_delay: 1
+
+    redis:
+      host: "redis-master.infra.svc.cluster.local"
+      port: 6379
+      ttl: 300
+      prefix: "dsapronov"

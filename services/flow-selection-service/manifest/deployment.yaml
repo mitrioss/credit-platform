@@ -20,21 +20,27 @@ spec:
     spec:
       imagePullSecrets:
         - name: gitlab-regcred
+
       containers:
         - name: flow-selection-service
           image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/flow-selection-service:b459422d
           imagePullPolicy: IfNotPresent
-          resources:
-            limits:
-              memory: "100Mi"
-              cpu: "100m"
+
           ports:
             - containerPort: 8000
+
+          env:
+            - name: CONFIG_FILE
+              value: "/app/config/config.yaml"
+
           envFrom:
-            - configMapRef:
-                name: app-config-dsapronov
             - secretRef:
                 name: redis-credentials-dsapronov
+
+          volumeMounts:
+            - name: config-volume
+              mountPath: /app/config/config.yaml
+              subPath: config.yaml
 
           livenessProbe:
             httpGet:
@@ -54,3 +60,8 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
             successThreshold: 2
+
+      volumes:
+        - name: config-volume
+          configMap:
+            name: app-config-dsapronov

@@ -5,6 +5,7 @@ Revises:
 Create Date: 2025-10-28 14:28:48.751352
 
 """
+import os
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -15,6 +16,7 @@ down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+USERNAME = os.getenv('USERNAME', '').strip()
 
 def upgrade() -> None:
     """Upgrade schema."""
@@ -25,7 +27,11 @@ def upgrade() -> None:
     sa.Column('monthly_income', sa.Integer(), nullable=False),
     sa.Column(
         'employment_type',
-        sa.Enum('freelance', 'full_time', 'jobless', name='EmploymentType'),
+        sa.Enum(
+            'freelance',
+            'full_time', 'jobless',
+            name=f'{USERNAME}_EmploymentType'
+        ),
         nullable=False
     ),
     sa.Column('has_property', sa.Boolean(), nullable=False),
@@ -44,7 +50,7 @@ def upgrade() -> None:
             'LoyaltyLoan',
             'AdvantagePlus',
             'PrimeCredit',
-            name='product_name_type'
+            name=f'{USERNAME}_product_name_type'
         ),
         nullable=False
     ),

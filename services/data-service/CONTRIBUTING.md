@@ -97,6 +97,7 @@ poetry run ruff check --fix src
 ```bash
 export NAMESPACE=test
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/configmap.yaml
+kubectl apply -n $NAMESPACE -f services/data-service/manifest/job-migrate.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/secret.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/deployment.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/service.yaml

@@ -22,7 +22,7 @@ spec:
         - name: gitlab-regcred
       containers:
         - name: data-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:b459422d
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:63c955be
           imagePullPolicy: IfNotPresent
           resources:
             limits:

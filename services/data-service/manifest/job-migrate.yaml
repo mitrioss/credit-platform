@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-service-migrate-dsapronov
+  namespace: test
+spec:
+  template:
+    spec:
+      containers:
+        - name: migrate
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:63c955be
+          workingDir: /app/services/data-service
+          command: ["sh", "-c", "alembic upgrade head"]
+          env:
+            - name: USERNAME
+              value: "dsapronov"
+          envFrom:
+            - secretRef:
+                name: db-credentials-dsapronov
+          resources:
+            limits:
+              memory: 200Mi
+              cpu: 100m
+      restartPolicy: Never
+  backoffLimit: 1

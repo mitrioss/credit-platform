@@ -5,6 +5,7 @@ Revises: 760296b48f15
 Create Date: 2025-10-31 13:20:14.440376
 
 """
+import os
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -15,7 +16,7 @@ down_revision: str | Sequence[str] | None = '760296b48f15'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-
+USERNAME = os.getenv('USERNAME', '').strip()
 def upgrade() -> None:
     """Upgrade schema."""
     op.create_table('products',
@@ -24,7 +25,7 @@ def upgrade() -> None:
         'flow_type',
         sa.Enum('repeater',
                 'pioneer',
-                name='flow_type'
+                name=f'{USERNAME}_flow_type'
         ),
         nullable=False
     ),
@@ -38,7 +39,7 @@ def upgrade() -> None:
             'LoyaltyLoan',
             'AdvantagePlus',
             'PrimeCredit',
-            name='product_name_type',
+            name=f'{USERNAME}_product_name_type',
             create_type=False
         ),
         nullable=False

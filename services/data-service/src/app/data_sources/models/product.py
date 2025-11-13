@@ -1,3 +1,4 @@
+import os
 from decimal import Decimal
 
 from common.types.enums import FlowType, ProductNameType
@@ -6,11 +7,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.data_sources.models.base import Base
 
+USERNAME: str = os.getenv('USERNAME', '').strip()
+
 
 class Product(Base):
     """Кредитные продукты"""
 
-    __tablename__ = 'products'
+    __tablename__ = f'{USERNAME}_products' if USERNAME else 'products'
     id: Mapped[int] = mapped_column(primary_key=True)
 
     flow_type: Mapped[FlowType] = mapped_column(

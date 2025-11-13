@@ -1,3 +1,4 @@
+import os
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -11,10 +12,13 @@ from app.data_sources.models.base import Base
 if TYPE_CHECKING:
     from app.data_sources.models.profile import Profile
 
+USERNAME: str = os.getenv('USERNAME', '').strip()
+
+
 class LoanEntry(Base):
     """Займ пользователя"""
 
-    __tablename__ = 'loan_entries'
+    __tablename__ = f'{USERNAME}_loan_entries' if USERNAME else 'loan_entries'
     id: Mapped[int] = mapped_column(primary_key=True)
     loan_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     product_name: Mapped[ProductNameType] = mapped_column(
@@ -30,7 +34,9 @@ class LoanEntry(Base):
     close_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     profile_id: Mapped[int] = mapped_column(
-        ForeignKey('profiles.id', ondelete='CASCADE'),
+        ForeignKey(
+            f'{USERNAME}_profiles.id' if USERNAME else 'profiles.id',
+            ondelete='CASCADE'),
         nullable=False
     )
     profile: Mapped['Profile'] = relationship(back_populates='history')

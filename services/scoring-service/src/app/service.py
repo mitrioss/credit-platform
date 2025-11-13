@@ -92,7 +92,7 @@ def main() -> None:
     )
 
     options, _ = parser.parse_known_args(sys.argv[1:])
-    config_file = options.config or os.getenv('CONFIG_FILE"'
+    config_file = options.config or os.getenv('CONFIG_FILE')
 
     if not config_file:
         raise RuntimeError('CONFIG_FILE env var or --config must be provided')

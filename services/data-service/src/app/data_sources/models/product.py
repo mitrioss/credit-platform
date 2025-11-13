@@ -17,7 +17,7 @@ class Product(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     flow_type: Mapped[FlowType] = mapped_column(
-        Enum(FlowType, name='flow_type'),
+        Enum(FlowType, name=f'{USERNAME}_flow_type' if USERNAME else 'flow_type'),
         nullable=False
     )
 

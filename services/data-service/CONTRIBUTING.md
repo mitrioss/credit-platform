@@ -103,6 +103,8 @@ kubectl apply -n $NAMESPACE -f services/data-service/manifest/deployment.yaml
 kubectl apply -n $NAMESPACE -f services/data-service/manifest/service.yaml
 
 kubectl get jobs -n $NAMESPACE
+kubectl delete job data-service-migrate-dsapronov -n $NAMESPACE --ignore-not-found
+kubectl delete deployment data-service-dsapronov -n $NAMESPACE
 kubectl describe pod -n $NAMESPACE data-service-dsapronov-
 kubectl get pods -n $NAMESPACE -l app=data-service
 kubectl port-forward -n $NAMESPACE svc/data-service-dsapronov 8082:8002

@@ -18,9 +18,11 @@ spec:
         app: scoring-service
         student: dsapronov
     spec:
+      imagePullSecrets:
+        - name: gitlab-regcred
       containers:
         - name: scoring-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/scoring-service:dcf5b117
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/scoring-service:b459422d
           imagePullPolicy: IfNotPresent
           resources:
             limits:

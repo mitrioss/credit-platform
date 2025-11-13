@@ -18,9 +18,11 @@ spec:
         app: data-service
         student: dsapronov
     spec:
+      imagePullSecrets:
+        - name: gitlab-regcred
       containers:
         - name: data-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:dcf5b117
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:b459422d
           imagePullPolicy: IfNotPresent
           resources:
             limits:
@@ -29,10 +31,15 @@ spec:
           ports:
             - containerPort: 8002
           envFrom:
-            - configMapRef:
-                name: app-config-dsapronov
             - secretRef:
                 name: db-credentials-dsapronov
+          env:
+            - name: CONFIG_FILE
+              value: "/app/config/config.yaml"
+          volumeMounts:
+            - name: config-volume
+              mountPath: /app/config/config.yaml
+              subPath: app.yaml
 
           livenessProbe:
             httpGet:
@@ -52,3 +59,8 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
             successThreshold: 2
+
+      volumes:
+        - name: config-volume
+          configMap:
+            name: app-config-dsapronov

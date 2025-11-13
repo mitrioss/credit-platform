@@ -7,17 +7,21 @@ metadata:
     student: dsapronov
     app: data-service
 data:
-  APP_HOST: "0.0.0.0"
-  APP_PORT: "8002"
-  APP_DEBUG: "true"
-  APP_TITLE: "data-service"
-  APP_VERSION: "0.1.0"
+  app.yaml: |
+    app:
+      host: "0.0.0.0"
+      port: 8002
+      debug: true
+      title: "data-service"
+      version: "0.1.0"
 
-  STORAGE_TYPE: "postgres"
+    storage:
+      type: "postgres"
 
-  KAFKA_HOST: "infra-kafka.infra.svc.cluster.local"
-  KAFKA_PORT: "9092"
-  KAFKA_SESSION_TIMEOUT_MS: "10000"
-  KAFKA_RETRY_TIMEOUT_MS: "2000"
-  KAFKA_TOPIC: "dsapronov_scoring_results"
-  KAFKA_GROUP_ID: "data-service-group"
+    kafka:
+      host: "infra-kafka.infra.svc.cluster.local"
+      port: 9092
+      session_timeout_ms: 10000
+      retry_timeout_ms: 2000
+      topic: "dsapronov_scoring_results"
+      group_id: "data-service-group"

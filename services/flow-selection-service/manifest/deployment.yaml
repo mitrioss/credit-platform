@@ -18,9 +18,11 @@ spec:
         app: flow-selection-service
         student: dsapronov
     spec:
+      imagePullSecrets:
+        - name: gitlab-regcred
       containers:
         - name: flow-selection-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/flow-selection-service:dcf5b117
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/flow-selection-service:b459422d
           imagePullPolicy: IfNotPresent
           resources:
             limits:

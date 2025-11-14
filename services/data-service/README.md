@@ -36,159 +36,39 @@ services/data-service/
 - Получение каталога кредитных продуктов, в том числе с фильтрацией по типу флоу (`pioneer`/`repeater`)
 - Проверка на дублирование записей займа
 - Валидация входных данных через Pydantic-схемы
-- Обработка ошибок: пользователь не найден, конфликт данных (дубликат займа)
+- Обработка ошибок (404/422/500)
 
-## 🧩 Примеры данных
+## 🧩 Примеры запросов
 
-При запуске сервиса база данных автоматически заполняется тестовыми данными.
+Готовые тестовые данные, JSON-примеры и curl-команды находятся в
 
-Для тестирования можно использовать следующие данные:
-### GET запрос на /user-data:
- - 1 профиль пользователя - ```phone: 79990000001```
- - 2 профиль пользователя - ```phone: 79990000002```
- - 3 профиль пользователя - ```phone: 79990000003```
+`services/data-service/curl-data-service-examples.md`
 
-### PUT запрос на /user-data:
-- Добавление нового профиля пользователя
-```json
-{
-  "phone": "79990000004",
-  "profile": {
-    "age": 26,
-    "monthly_income": 100000000,
-    "employment_type": "full_time",
-    "has_property": true
-  },
-  "loan_entry": {
-    "loan_id": "loan_20251020_001",
-    "product_name": "MicroLoan",
-    "amount": 3000000,
-    "issue_date": "2025-10-20",
-    "term_days": 1,
-    "status": "open",
-    "close_date": null
-  }
-}
-```
+Файл содержит:
+- примеры GET /user-data  
+- примеры PUT /user-data  
+- тестовые номера телефонов  
+- примеры GET /products  
 
-- Обновление данных профиля, которые добавили в первом запросе
-```json
-{
-  "phone": "79990000004",
-  "profile": {
-    "age": 28,
-    "monthly_income": 9500000,
-    "employment_type": "full_time",
-    "has_property": false
-  }
-}
-```
-
-- Обновление данных кредита, которые добавили в первом запросе
-```json
-{
-  "phone": "79990000004",
-  "loan_entry": {
-    "loan_id": "loan_20251020_001",
-    "status": "closed",
-    "close_date": "2025-10-21"
-  }
-}
-```
-
-- Обновление данных профиля и кредита, которые добавили в первом запросе
-```json
-{
-  "phone": "79990000004",
-  "profile": {
-    "age": 30,
-    "monthly_income": 15500000,
-    "employment_type": "full_time",
-    "has_property": true
-  },
-  "loan_entry": {
-    "loan_id": "loan_20251020_001",
-    "status": "open",
-    "close_date": null
-  }
-}
-```
-
-## 📥 Получить данные пользователя
+### 📥 Получить данные пользователя
 
 ```http
-GET /api/v1/user-data/phone={phone}
-```
-**Ответ:**
-```json
-{
-  "phone": "79990000001",
-  "profile": {
-    "age": 25,
-    "monthly_income": 50000,
-    "employment_type": "full_time",
-    "has_property": false
-  },
-  "history": [
-    {
-      "loan_id": "loan_20250101_001",
-      "product_name": "MicroLoan",
-      "amount": 1000000,
-      "issue_date": "2025-01-01",
-      "term_days": 30,
-      "status": "open",
-      "close_date": null
-    },
-    {
-      "loan_id": "loan_20250215_002",
-      "product_name": "PrimeCredit",
-      "amount": 5000000,
-      "issue_date": "2025-02-15",
-      "term_days": 90,
-      "status": "closed",
-      "close_date": "2025-05-15"
-    }
-  ]
-}
+GET /api/v1/user-data?phone={phone}
 ```
 
-## 📥 Создать или обновить данные пользователя
+
+### 📥 Создать или обновить данные пользователя
 
 ```http
 PUT /api/v1/user-data
-Content-Type: application/json
-{
-  "phone": "79990000001",
-  "profile": {
-    "age": 26,
-    "monthly_income": 100000000,
-    "employment_type": "full_time",
-    "has_property": true
-  },
-  "loan_entry": {
-    "loan_id": "loan_20251020_001",
-    "product_name": "MicroLoan",
-    "amount": 3000000,
-    "issue_date": "2025-10-20",
-    "term_days": 1,
-    "status": "open",
-    "close_date": null
-  }
-}
-```
-
-**Ответ:**
-```json
-{
-  "message": "Success"
-}
 ```
 
 - Можно передать `profile`, `loan_entry` или оба поля.
 - Если профиль не существует — будет создан.
-- Если loan_entry с таким `loan_id` уже есть — будет ошибка.
+- Для обновление loan_entry нужно пределать `loan_id`, `status`, `close_date`
+- Если loan_entry с таким `loan_id` уже есть — loan_entry будет пропущен
 
-## 📦 Каталог продуктов
+### 📦 Каталог продуктов
 
 Каталог хранится в таблице `products` и автоматически заполняется дефолтными значениями:
 - при запуске сервиса в режиме `debug`;
@@ -201,25 +81,7 @@ GET /api/v1/products?flow_type={flow_type?}
 Параметр `flow_type` необязательный. Поддерживаемые значения: `pioneer`, `repeater`.  
 Запрос без параметров возвращает полный список.
 
-**Ответ:**
-```json
-[
-  {
-    "name": "ConsumerLoan",
-    "max_amount": 500000,
-    "term_days": 365,
-    "interest_rate_daily": "1.50"
-  },
-  {
-    "name": "LoyaltyLoan",
-    "max_amount": 100000,
-    "term_days": 90,
-    "interest_rate_daily": "4.30"
-  }
-]
 ```
-
-При передаче некорректного `flow_type` сервис вернёт ошибку `422`.
 
 ## 📝 Пример ошибок
 
@@ -294,11 +156,13 @@ kafka:
   group_id: data-service-group
 ```
 
-## ⚙️ Технологии
+## Документация 
 
-- FastAPI, Pydantic, SQLAlchemy (async) + PostgreSQL.
-- Kafka (AIOKafkaProducer/Consumer).
-- Pytest (unit + integration), Ruff, mypy.
+После запуска сервис предоставляет интерактивную документацию API:
+
+```
+http://127.0.0.1:8002/docs
+```
 
 ## 📘 Дополнительно
 

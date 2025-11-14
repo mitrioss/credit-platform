@@ -31,26 +31,18 @@ flow-selection-service/
   - **`repeater`** — повторный клиент → возвращает список кредитных продуктов для `repeater`.
 - Кэширует кредитные продукты в Redis, чтобы не запрашивать данные каждый раз у Data Service.
 
-## 🔗 Интеграция с Data Service
+## 🧩 Примеры запросов (curl)
 
-- Flow Selection Service запрашивает информацию о пользователе у отдельного микросервиса **Data Service** и использует полученные данные для принятия решения о наборе доступных продуктов.
-- При отсутствии кредитных продуктов в кэше сервис обращается к эндпоинту `GET /api/v1/products?flow_type=<pioneer|repeater>` и сохраняет ответ в Redis на время TTL.
-- Конфигурация:
-  - `data_service_url` — базовый URL Data Service.
-  - `timeout` — таймаут HTTP-запросов в секундах.
-  - `retries` / `retry_delay` — поведение повторных попыток при обращении к API Data Service.
-  - `redis.host` / `redis.port` — параметры подключения к Redis.
-  - `redis.ttl` — длительность хранения данных.
-  - `redis.prefix` — Префикс, который будет добавлен перед ключом.
+Готовые тестовые данные, JSON-примеры и curl-команды находятся в
 
-Пример ожиданий при вызове: сервис делает GET-запрос `GET {DATA_SERVICE_URL}/api/v1/user-data?phone=79123456789` и ожидает структуру профиля, определённую в схеме Data Service. При отсутствии данных (404) клиент считается новым (`pioneer`).
+`services/flow-selection-service/curl-flow-selection-examples.md`
 
-### ⚠️ Поведение при ошибках
+Файл содержит:
+- пример запроса для определения типа клиента
+- пример получения продуктов через этот сервис
+- примеры для pioneer и repeater
 
-- Если Data Service возвращает ошибку или недоступен, Flow Selection Service вернёт ошибку уровня шлюза (502/500). Логи содержат подробности ошибки для дальнейшей диагностики.
-- Если Redis недоступен, запросы к каталогу продуктов продолжат работать напрямую через Data Service, кэширование пропускается.
-
-## 📥 Запрос
+### 📥 Запрос для получения кредитных продуктов
 
 ```http
 POST /api/v1/products/
@@ -61,28 +53,27 @@ Content-Type: application/json
 }
 ```
 
-## 📤 Ответ
+## 🔗 Интеграция с Data Service
 
-```json
-{
-  "flow_type": "pioneer",
-  "available_products": [
-    {
-      "name": "ConsumerLoan",
-      "max_amount": 500000,
-      "term_days": 365,
-      "interest_rate_daily": "1.5"
-    },
-    {
-      "name": "QuickMoney",
-      "max_amount": 200000,
-      "term_days": 180,
-      "interest_rate_daily": "2.0"
-    }
-  ]
-}
+Flow Selection Service делает запрос:
+
+```
+GET {DATA_SERVICE_URL}/api/v1/user-data?phone=<phone>
 ```
 
+Если Data Service вернул 404 → пользователь считается *новым* (`pioneer`).  
+Если профиль найден → клиент считается *repeater*.
+
+Кэш Redis хранит:
+```
+redis_prefix:products:<flow_type>
+```
+
+### Поведение при ошибках
+
+- Ошибка Data Service → 502/500.
+- Ошибка Redis → сервис работает, но кэширование отключается.
+- Таймауты/ретраи задаются в конфиге.
 
 ## Документация 
 
@@ -95,4 +86,3 @@ http://127.0.0.1:8000/docs
 ## 📘 Дополнительно
 
 - Все инструкции по локальному запуску, docker-compose, тестам и Kubernetes собраны в `services/flow-selection-service/CONTRIBUTING.md`.
-- Там же находится чек-лист перед merge request и команды для Ruff/mypy.

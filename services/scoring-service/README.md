@@ -64,8 +64,17 @@ scoring-service/
   - При **одобрении** добавляет запись о кредите в локальное хранилище (в памяти).
   - При отказе — никаких изменений в репозитории нет.
 
+## 🧩 Примеры запросов (curl)
 
-## 📥 Запрос для нового клиента
+Готовые тестовые данные, JSON-примеры и curl-команды находятся в
+`services/scoring-service/curl-scoring-service-examples.md`
+
+Файл содержит:
+- запросы `POST /scoring/pioneer`
+- запросы `POST /scoring/repeater`
+- примеры успешных и ошибочных сценариев
+
+### 📥 Запрос для нового клиента
 
 ```http
 POST /api/v1/scoring/pioneer
@@ -169,7 +178,6 @@ await self.producer.send(event, key=user.phone)
 - `occurred_at` (UTC ISO8601)
 - `loan_id` (уникальный идентификатор займа)
 
----
 
 ## 🧩 Пример Kafka-сообщения
 
@@ -198,43 +206,14 @@ await self.producer.send(event, key=user.phone)
 }
 ```
 
----
+## Документация 
 
-## 🧪 Примеры тестовых данных
+После запуска сервис предоставляет интерактивную документацию API:
 
-Ниже — точные примеры пользователей и их займов, которые создаются при вызове заполнителя репозитория (`populate_repository`) в `src/app/data_sources/repositories/user_repository.py`.
-
-- Пользователь 1:
-  - phone: `79990000001`
-  - age: `28`
-  - monthly_income: `120_000_00` (в копейках — 120 000.00 руб.)
-  - employment_type: `full_time`
-  - has_property: `True`
-  - Займы:
-    - Product(name=`ConsumerLoan`, max_amount=`50_000_00`, term_days=`30`, interest_rate_daily=`25`)
-
-- Пользователь 2:
-  - phone: `79990000002`
-  - age: `35`
-  - monthly_income: `85_000_00` (в копейках — 85 000.00 руб.)
-  - employment_type: `freelance`
-  - has_property: `False`
-  - Займы:
-    - Product(name=`QuickMoney`, max_amount=`10_000_00`, term_days=`60`, interest_rate_daily=`50`)
-    - Product(name=`PrimeCredit`, max_amount=`300_000_00`, term_days=`140`, interest_rate_daily=`5`)
-
-- Пользователь 3:
-  - phone: `79990000003`
-  - age: `42`
-  - monthly_income: `11_000_00` (в копейках — 11 000.00 руб.)
-  - employment_type: `jobless`
-  - has_property: `True`
-  - Займы:
-    - Product(name=`LoyaltyLoan`, max_amount=`500_000_00`, term_days=`180`, interest_rate_daily=`15`)
-
-Эти записи создаются в `populate_repository(repo: UserRepository)` при запуске приложения.
+```
+http://127.0.0.1:8001/docs
+```
 
 ## 📘 Дополнительно
 
 - Руководство по локальному запуску, docker-compose, тестам, линтингам и Kubernetes вынесено в `services/scoring-service/CONTRIBUTING.md`.
-- Секция «Kubernetes» описывает структуру манифестов, а «Перед MR» — финальный чек-лист.

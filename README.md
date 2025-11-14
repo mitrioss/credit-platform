@@ -15,6 +15,7 @@
 
 
 ## Требования
+
 - Python ^3.12
 - [Poetry](https://python-poetry.org/)
 - Docker + Docker Compose (для Kafka и PostgreSQL)
@@ -31,11 +32,13 @@
 ### Как это работает
 
 #### 1️⃣ Scoring-service (Producer)
+
 - После успешного скоринга клиенту формирует событие через `EventFactory`.
 - Отправляет JSON-сообщение в топик `scoring_results` с ключом `phone`.
 - Kafka гарантирует, что все события с одним `phone` будут обрабатываться **в порядке отправки**.
 
 #### 2️⃣ Data-service (Consumer)
+
 - Подписывается на топик `scoring_results`.
 - Обрабатывает события двух типов:
   - `pioneer_accepted` → создаёт/обновляет профиль и создает первую запись истории.
@@ -53,27 +56,60 @@
 
 Каждый микросервис поставляется с набором манифестов в `services/<service>/manifest`. Каталоги содержат `ConfigMap`, `Secret`, `Deployment` и `Service`, уже подготовленные под namespace `test`, лейбл `student=dsapronov` и HTTP-пробы `/health/live`, `/health/ready`.
 
-### Требования
-- Настроенный `kubectl` с контекстом Shift (`kubectl config use-context shift-yc`).
-- Доступ к namespace `test` (или замените переменную окружения).
-- Актуальные образы в реестре `shift.gitlab.yandexcloud.net` (отредактируйте поле `spec.template.spec.containers[].image` перед применением).
+``` bash
+kubectl config set-context --current --namespace=test
+```
 
-### Базовый сценарий развёртывания
-```bash
-export NAMESPACE=test
+## Применение манифестов `<service>`
 
-# Настройка переменных окружения сервиса
-kubectl apply -n $NAMESPACE -f services/<service>/manifest/configmap.yaml
-kubectl apply -n $NAMESPACE -f services/<service>/manifest/secret.yaml  # если есть
+``` bash
+kubectl apply -f services/<service>/manifest/configmap.yaml
+kubectl apply -f services/<service>/manifest/secret.yaml         # Если есть
+kubectl apply -f services/<service>/manifest/job-migrate.yaml    # Если есть
+kubectl apply -f services/<service>/manifest/deployment.yaml
+kubectl apply -f services/<service>/manifest/service.yaml
+```
 
-# Основные объекты
-kubectl apply -n $NAMESPACE -f services/<service>/manifest/deployment.yaml
-kubectl apply -n $NAMESPACE -f services/<service>/manifest/service.yaml
+## Проверка миграций
 
-# Проверка готовности
-kubectl get pods -n $NAMESPACE -l app=<service>
-kubectl port-forward svc/<service>-dsapronov 8080:8000  # пример
-curl -f http://localhost:8080/health/ready
+``` bash
+kubectl get jobs
+kubectl logs -l job-name=<service>-migrate-dsapronov --tail=100 -f
+kubectl delete job <service>-migrate-dsapronov --ignore-not-found
+```
+
+## Перезапуск `<service>`
+
+``` bash
+kubectl rollout restart deployment <service>-dsapronov
+```
+
+## Отладка pod `<service>`
+
+``` bash
+kubectl get pods -l app=<service>
+kubectl describe pod <service>-dsapronov-xxxxxxxxxx-yyyyy
+kubectl logs <service>-dsapronov-xxxxxxxxxx-yyyyy
+```
+
+## Port-forward
+
+``` bash
+kubectl port-forward svc/<service>-dsapronov 8080:8000
+```
+
+Для других сервисов:
+
+data-service → обычно 8002
+
+scoring-service → обычно 8001
+
+flow-selection-service → обычно 8000
+
+## Удаление Deployment `<service>`
+
+``` bash
+kubectl delete deployment <service>-dsapronov --ignore-not-found
 ```
 
 > ℹ️ Детальные инструкции по окружению, локальному запуску, тестам и Kubernetes находятся в файлах `services/<service>/CONTRIBUTING.md` (см. разделы «Быстрый старт», «Kubernetes»).
@@ -167,3 +203,7 @@ export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhos
 
 - Документация, примеры запросов и данные для тестирования описаны в README каждого сервиса.
 - Пошаговые инструкции по локальному запуску, тестам и проверкам собраны в `services/<имя сервиса>/CONTRIBUTING.md`.
+- Готовые curl-примеры для тестирования сервисов находятся в:
+  - services/data-service/curl-data-service-examples.md
+  - services/scoring-service/curl-scoring-service-examples.md
+  - services/flow-selection-service/curl-flow-selection-service-examples.md

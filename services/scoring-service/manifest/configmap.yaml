@@ -24,6 +24,5 @@ data:
     kafka:
       host: "infra-kafka.infra.svc.cluster.local"
       port: 9092
-      session_timeout_ms: 2000
-      retry_timeout_ms: 2000
+      timeout_ms: 2000
       topic: "dsapronov_scoring_results"

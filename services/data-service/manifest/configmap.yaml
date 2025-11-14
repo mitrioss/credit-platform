@@ -24,4 +24,4 @@ data:
       session_timeout_ms: 10000
       retry_timeout_ms: 2000
       topic: "dsapronov_scoring_results"
-      group_id: "data-service-group"
+      group_id: "dsapronov-data-service-group"

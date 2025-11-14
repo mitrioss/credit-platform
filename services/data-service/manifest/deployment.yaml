@@ -22,12 +22,15 @@ spec:
         - name: gitlab-regcred
       containers:
         - name: data-service
-          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:6cb3f885
+          image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/data-service:9efad35e
           imagePullPolicy: IfNotPresent
           resources:
-            limits:
-              memory: "100Mi"
+            requests:
+              memory: "200Mi"
               cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
           ports:
             - containerPort: 8002
           envFrom:
@@ -40,8 +43,7 @@ spec:
               value: "dsapronov"
           volumeMounts:
             - name: config-volume
-              mountPath: /app/config/config.yaml
-              subPath: config.yaml
+              mountPath: /app/config/
 
           livenessProbe:
             httpGet:
@@ -56,7 +58,7 @@ spec:
             httpGet:
               path: /health/ready
               port: 8002
-            initialDelaySeconds: 10
+            initialDelaySeconds: 20
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3

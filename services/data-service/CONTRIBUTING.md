@@ -99,6 +99,16 @@ poetry run ruff check --fix src
 helm upgrade --install data-service-dsapronov helm/data-service -n test
 ```
 
+### Посмотреть установленные Helm-чарты
+```bash
+helm list -n test
+```
+
+### Удаление через Helm
+```bash
+helm uninstall data-service-dsapronov -n test
+```
+
 Что настроить перед установкой:
 - убедиться, что в кластер загружен секрет для приватного реестра: `kubectl get secret gitlab-regcred -n test`;
 - Перед запуском Deployment проверьте, что секрет есть в namespace test, либо примените его:

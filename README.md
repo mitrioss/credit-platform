@@ -59,7 +59,7 @@
 В каталоге `helm/` лежат готовые chart'ы для каждого сервиса. Пример установки в namespace `test`:
 
 ```bash
-helm upgrade --install data-service-dsapronov helm/data-service -n test --create-namespace
+helm upgrade --install data-service-dsapronov helm/data-service -n test
 helm upgrade --install scoring-service-dsapronov helm/scoring-service -n test
 helm upgrade --install flow-selection-service-dsapronov helm/flow-selection-service -n test
 ```

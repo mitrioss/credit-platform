@@ -90,6 +90,16 @@ poetry run ruff check --fix src
 helm upgrade --install scoring-service-dsapronov helm/scoring-service -n test
 ```
 
+### Посмотреть установленные Helm-чарты
+```bash
+helm list -n test
+```
+
+### Удаление через Helm
+```bash
+helm uninstall scoring-service-dsapronov -n test
+```
+
 Что настроить перед установкой:
 - убедиться, что в кластер загружен секрет для приватного реестра: `kubectl get secret gitlab-regcred -n test`;
 - data-service и Kafka уже доступны (readiness проверяет обе);

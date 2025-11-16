@@ -87,7 +87,17 @@ poetry run ruff check --fix src
 В корне репозитория лежит chart `helm/flow-selection-service`. Для установки в namespace `test`:
 
 ```bash
-helm upgrade --install flow-selection-dsapronov helm/flow-selection-service -n test
+helm upgrade --install flow-selection-service-dsapronov helm/flow-selection-service -n test
+```
+
+### Посмотреть установленные Helm-чарты
+```bash
+helm list -n test
+```
+
+### Удаление через Helm
+```bash
+helm uninstall flow-selection-service-dsapronov -n test
 ```
 
 Что настроить перед установкой:

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scoring-service-config-{{ .Values.studentUsername }}
+  labels:
+    {{- include "scoring-service.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- toYaml .Values.data | nindent 4 }}

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flow-selection-service-config-{{ .Values.studentUsername }}
+  labels:
+    {{- include "flow-selection-service.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- toYaml .Values.data | nindent 4 }}

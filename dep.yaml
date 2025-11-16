@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "1"
+    meta.helm.sh/release-name: scoring-service-dsapronov
+    meta.helm.sh/release-namespace: test
+  creationTimestamp: "2025-11-16T12:20:28Z"
+  generation: 1
+  labels:
+    app: scoring-service
+    app.kubernetes.io/instance: scoring-service-dsapronov
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: scoring-service
+    app.kubernetes.io/version: 1.16.0
+    helm.sh/chart: scoring-service-0.1.0
+    student: dsapronov
+  name: scoring-service-dsapronov
+  namespace: test
+  resourceVersion: "32957738"
+  uid: ce526213-aade-441b-9ac3-8d27e0651399
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: scoring-service-dsapronov
+      app.kubernetes.io/name: scoring-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: scoring-service
+        app.kubernetes.io/instance: scoring-service-dsapronov
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: scoring-service
+        app.kubernetes.io/version: 1.16.0
+        helm.sh/chart: scoring-service-0.1.0
+        student: dsapronov
+    spec:
+      containers:
+      - image: shift.gitlab.yandexcloud.net:5050/shift-python/y2025/homeworks/sapronov-d/end2end-project/scoring-service:9efad35e
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 10
+          httpGet:
+            path: /health/live
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 3
+        name: scoring-service
+        ports:
+        - containerPort: 8001
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health/ready
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          successThreshold: 2
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 200m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 200Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /app/config/config.yaml
+          name: config-volume
+          subPath: config.yaml
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+      - name: gitlab-regcred
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      serviceAccount: scoring-service-dsapronov
+      serviceAccountName: scoring-service-dsapronov
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: scoring-service-config-dsapronov
+        name: config-volume
+status:
+  conditions:
+  - lastTransitionTime: "2025-11-16T12:20:28Z"
+    lastUpdateTime: "2025-11-16T12:20:28Z"
+    message: Created new replica set "scoring-service-dsapronov-c86647cf4"
+    reason: NewReplicaSetCreated
+    status: "True"
+    type: Progressing
+  - lastTransitionTime: "2025-11-16T12:20:28Z"
+    lastUpdateTime: "2025-11-16T12:20:28Z"
+    message: Deployment does not have minimum availability.
+    reason: MinimumReplicasUnavailable
+    status: "False"
+    type: Available
+  - lastTransitionTime: "2025-11-16T12:20:28Z"
+    lastUpdateTime: "2025-11-16T12:20:28Z"
+    message: 'pods "scoring-service-dsapronov-c86647cf4-" is forbidden: error looking
+      up service account test/scoring-service-dsapronov: serviceaccount "scoring-service-dsapronov"
+      not found'
+    reason: FailedCreate
+    status: "True"
+    type: ReplicaFailure
+  observedGeneration: 1
+  unavailableReplicas: 1

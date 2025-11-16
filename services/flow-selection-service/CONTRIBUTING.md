@@ -82,6 +82,26 @@ poetry run ruff check --fix src
 
 ## Kubernetes
 
+### Установка через Helm (рекомендуется)
+
+В корне репозитория лежит chart `helm/flow-selection-service`. Для установки в namespace `test`:
+
+```bash
+helm upgrade --install flow-selection-dsapronov helm/flow-selection-service -n test
+```
+
+Что настроить перед установкой:
+- убедиться, что в кластер загружен секрет для приватного реестра: `kubectl get secret gitlab-regcred -n test`;
+- Перед запуском Deployment проверьте, что секрет есть в namespace test, либо примените его:
+```bash
+kubectl apply -f services/flow-selection-service/manifest/secret.yaml
+kubectl get secret redis-credentials-dsapronov -n test
+```
+- data-service уже доступен (readiness проверяет);
+- при необходимости переопределить значения (тег образа, ресурсы и конфиг) можно через отдельный values-файл
+
+### Ручные манифесты
+
 Манифесты лежат в `services/flow-selection-service/manifest/`:
 - `configmap.yaml` — параметры FastAPI, клиента Data Service и Redis (`host/port/ttl/prefix`).
 - `secret.yaml` — пароль Redis (`REDIS_PASSWORD`).

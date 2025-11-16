@@ -54,6 +54,24 @@
 
 ## ☸️ Развёртывание в Kubernetes
 
+### Helm chart'ы (рекомендуется)
+
+В каталоге `helm/` лежат готовые chart'ы для каждого сервиса. Пример установки в namespace `test`:
+
+```bash
+helm upgrade --install data-service-dsapronov helm/data-service -n test --create-namespace
+helm upgrade --install scoring-service-dsapronov helm/scoring-service -n test
+helm upgrade --install flow-selection-service-dsapronov helm/flow-selection-service -n test
+```
+
+Что важно знать:
+- теги образов и ресурсы задаются в `helm/<service>/values.yaml` (по умолчанию используется тег `9efad35e`);
+- конфиги подаются через ConfigMap (`config.yaml` монтируется в контейнер и берётся из `values.data`);
+- доступ к приватному реестру ожидает секрет `gitlab-regcred` в namespace `test`;
+- секреты БД/Redis/Kafka берутся из `db-credentials-dsapronov` (envFrom).
+
+### Ручные манифесты
+
 Каждый микросервис поставляется с набором манифестов в `services/<service>/manifest`. Каталоги содержат `ConfigMap`, `Secret`, `Deployment` и `Service`, уже подготовленные под namespace `test`, лейбл `student=dsapronov` и HTTP-пробы `/health/live`, `/health/ready`.
 
 ``` bash

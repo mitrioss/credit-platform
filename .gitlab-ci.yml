@@ -16,8 +16,15 @@ stages:
   before_script:
     - pip install poetry
   rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: on_success
+      - changes:
+          - "/*.py"
+          - ".gitlab-ci.yml"
+          - "poetry.lock"
+        when: on_success
+      - changes:
+          - ".md"
+        when: never
+      - when: never
 
 # === ШАБЛОН ДЛЯ СБОРКИ DOCKER-ОБРАЗОВ ===
 .docker_build_base:

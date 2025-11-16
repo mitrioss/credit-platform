@@ -49,6 +49,12 @@
 
 ## Data Service
 
+### 16.11.2025
+
+#### Добавлено
+- Helm chart `helm/data-service`: шаблоны Deployment/Service/ConfigMap c лейблом `student=dsapronov`, imagePullSecret `gitlab-regcred`, монтированием `config.yaml` из ConfigMap и поддержкой переменной `CONFIG_FILE`/секретов с БД.
+- `values.yaml` с образом в GitLab Registry (тег `9efad35e`), ресурсными лимитами, HTTP-пробами `/health/live`, `/health/ready` и адресами PostgreSQL/Kafka для окружения `test`.
+
 ### 12.11.2025
 
 #### Добавлено
@@ -196,6 +202,12 @@
 
 ## Scoring Service
 
+### 16.11.2025
+
+#### Добавлено
+- Helm chart `helm/scoring-service` с шаблонами Deployment/Service/ConfigMap, лейблом `student=dsapronov`, imagePullSecret `gitlab-regcred`, монтированием `config.yaml` и HTTP-пробами `/health/live`, `/health/ready`; `values.yaml` содержит образ `9efad35e`, ресурсы и настройки Kafka/Data Service.
+- Пример деплоймента (`dep.yaml`) для namespace `test` с одной репликой, пробами и volume из ConfigMap.
+
 ### 13.11.2025
 
 #### Добавлено
@@ -295,6 +307,12 @@
 ---
 
 ## Flow Selection Service
+
+### 16.11.2025
+
+#### Добавлено
+- Helm chart `helm/flow-selection-service`: Deployment/Service/ConfigMap с лейблом `student=dsapronov`, imagePullSecret `gitlab-regcred`, volume с `config.yaml` и переменной `CONFIG_FILE`.
+- `values.yaml` с образом из GitLab Registry (тег `9efad35e`), лимитами ресурса, HTTP-пробами `/health/live` и `/health/ready`, настройками Redis (TTL/префикс `dsapronov`) и адресами зависимостей Data Service/Kafka.
 
 ### 10.11.2025
 

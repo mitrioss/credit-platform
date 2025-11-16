@@ -82,6 +82,21 @@ poetry run ruff check --fix src
 
 ## Kubernetes
 
+### Установка через Helm (рекомендуется)
+
+В корне репозитория лежит chart `helm/scoring-service`. Для установки в namespace `test`:
+
+```bash
+helm upgrade --install scoring-service-dsapronov helm/scoring-service -n test
+```
+
+Что настроить перед установкой:
+- убедиться, что в кластер загружен секрет для приватного реестра: `kubectl get secret gitlab-regcred -n test`;
+- data-service и Kafka уже доступны (readiness проверяет обе);
+- при необходимости переопределить значения (тег образа, ресурсы и конфиг) можно через отдельный values-файл
+
+### Ручные манифесты
+
 Манифесты расположены в `services/scoring-service/manifest/`:
 - `configmap.yaml` — переменные FastAPI и клиента Data Service, Kafka 
 - `deployment.yaml`, `service.yaml` — объекты `scoring-service-dsapronov`.

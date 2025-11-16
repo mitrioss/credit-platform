@@ -91,6 +91,26 @@ poetry run ruff check --fix src
 
 ## Kubernetes
 
+### Установка через Helm (рекомендуется)
+
+В корне репозитория лежит chart `helm/data-service`. Для установки в namespace `test`:
+
+```bash
+helm upgrade --install data-service-dsapronov helm/data-service -n test
+```
+
+Что настроить перед установкой:
+- убедиться, что в кластер загружен секрет для приватного реестра: `kubectl get secret gitlab-regcred -n test`;
+- Перед запуском Deployment проверьте, что секрет есть в namespace test, либо примените его:
+```bash
+kubectl apply -f services/data-service/manifest/secret.yaml -n test
+kubectl get secret db-credentials-dsapronov -n test
+```
+- база и Kafka уже доступны (readiness проверяет обе);
+- при необходимости переопределить значения (тег образа, ресурсы и конфиг) можно через отдельный values-файл
+
+### Ручные манифесты
+
 Манифесты расположены в `services/data-service/manifest/`:
 - `configmap.yaml` — переменные FastAPI и Kafka consumer.
 - `secret.yaml` — строка подключения к PostgreSQL (`DATABASE_URL`).

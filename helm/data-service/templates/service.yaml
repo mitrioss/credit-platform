@@ -4,6 +4,8 @@ metadata:
   name: {{ include "data-service.fullname" . }}
   labels:
     {{- include "data-service.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml .Values.serviceAnnotations | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   ports:

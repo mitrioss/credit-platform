@@ -4,6 +4,8 @@ metadata:
   name: {{ include "scoring-service.fullname" . }}
   labels:
     {{- include "scoring-service.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml .Values.serviceAnnotations | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   ports:

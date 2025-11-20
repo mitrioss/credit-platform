@@ -1,3 +1,4 @@
+import os
 import time
 import uuid
 import logging
@@ -5,7 +6,8 @@ from fastapi import Request
 from common.core.logging import request_id_var
 from common.core.metrics import http_requests_total, http_request_duration_seconds
 
-logger = logging.getLogger("middleware")
+logger = logging.getLogger('middleware')
+student = os.getenv('USERNAME', '')
 
 
 def generate_request_id() -> str:
@@ -58,12 +60,14 @@ async def metrics_middleware(request: Request, call_next, service_name: str):
             endpoint=request.url.path,
             status=status,
             service=service_name
+            student=student
         ).inc()
         
         http_request_duration_seconds.labels(
             method=request.method,
             endpoint=request.url.path,
             service=service_name
+            student=student
         ).observe(duration)
         
         logger.info(

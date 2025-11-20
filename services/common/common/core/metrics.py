@@ -5,13 +5,13 @@ from prometheus_client import Counter, Histogram, Gauge
 http_requests_total = Counter(
     'http_requests_total',
     'Общее количество HTTP запросов',
-    ['method', 'endpoint', 'status', 'service']
+    ['method', 'endpoint', 'status', 'service', 'student']
 )
 
 http_request_duration_seconds = Histogram(
     'http_request_duration_seconds',
     'Время обработки HTTP запросов в секундах',
-    ['method', 'endpoint', 'service'],
+    ['method', 'endpoint', 'service', 'student'],
     buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0]
 )
 

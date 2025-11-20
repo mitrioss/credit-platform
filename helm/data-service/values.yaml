@@ -13,7 +13,7 @@ image:
   # This sets the pull policy for images.
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
-  tag: "9efad35e"
+  tag: "0834c05f"
 
 # This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
 imagePullSecrets:
@@ -121,6 +121,8 @@ env:
     value: "/app/config/config.yaml"
   - name: USERNAME
     value: "dsapronov"
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://infra-jaeger-collector.infra.svc.cluster.local:4318"
 
 envFrom:
   - secretRef:
@@ -131,7 +133,7 @@ data:
     host: "0.0.0.0"
     port: 8002
     debug: true
-    title: "data-service"
+    title: "data-service-dsapronov"
     version: "0.1.0"
   
   storage:
@@ -144,4 +146,19 @@ data:
     retry_timeout_ms: 2000
     topic: "dsapronov_scoring_results"
     group_id: "dsapronov-data-service-group"
+
+  monitoring:
+    prometheus:
+      enabled: true
+      scrape_interval: 10
+    
+    jaeger:
+      enabled: true
+      endpoint: "http://infra-jaeger-collector.infra.svc.cluster.local:4318"
+
+    logging:
+      level: "INFO"
+      format: "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s"
+
+
   

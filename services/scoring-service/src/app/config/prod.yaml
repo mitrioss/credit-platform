@@ -16,3 +16,16 @@ kafka:
   port: 29092
   timeout_ms: 1000
   topic: "scoring_results"
+
+monitoring:
+  prometheus:
+    enabled: true
+    scrape_interval: 10
+  
+  jaeger:
+    enabled: true
+    endpoint: "http://jaeger:4318"
+
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s"

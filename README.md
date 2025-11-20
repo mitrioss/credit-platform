@@ -28,7 +28,6 @@
 - `scoring-service` работает как **Producer** — отправляет результаты скоринга в Kafka (`topic: scoring_results`).
 - `data-service` работает как **Consumer** — подписывается на этот топик и обновляет данные пользователей.
 
-
 ### Как это работает
 
 #### 1️⃣ Scoring-service (Producer)
@@ -208,6 +207,13 @@ export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhos
 ```
 
 > 💡 Когда сервисы запускаются внутри docker-compose, они используют hostnames `postgres`, `kafka`, `redis`, `data-service`. При обращении с хоста используйте `localhost` и опубликованные порты.
+
+## 🔬 Observability (метрики и трейсинг)
+
+- Prometheus метрики доступны по `GET /metrics` у всех сервисов; HTTP-хэндлеры автоматически считают количество запросов и длительность, добавляют `request_id` в логи.
+- OpenTelemetry трейсинг: FastAPI + httpx + SQLAlchemy/Redis/Kafka; включается `monitoring.jaeger.enabled=true` в конфиге сервиса и использует OTLP endpoint (по умолчанию `http://jaeger:4318`, можно переопределить переменной `OTEL_EXPORTER_OTLP_ENDPOINT`).
+- Логи настраиваются через `monitoring.logging` в `services/<service>/src/app/config/*.yaml` и подключаются при старте сервиса через `common.core.logging.setup_logging`.
+- Сервисные README/CONTRIBUTING содержат локальные команды (`/health`, переменные окружения, helm values) — см. `services/<service>/CONTRIBUTING.md`.
 
 ---
 

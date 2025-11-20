@@ -4,7 +4,7 @@
 
 - Python 3.12+
 - [Poetry](https://python-poetry.org/)
-- Docker + Docker Compose (PostgreSQL, Kafka, Redis)
+- Docker + Docker Compose (PostgreSQL, Kafka)
 
 Проверьте окружение:
 
@@ -18,7 +18,7 @@ docker compose version
 
 В корне репозитория `docker-compose.yml` собирает образ `data-service` и поднимает всю инфраструктуру (PostgreSQL, Kafka, Redis, pgAdmin, Kafka UI, миграции).
 ```bash
-docker compose up -d postgres kafka redis pgadmin kafka-ui migrations data-service
+docker compose up -d postgres kafka pgadmin kafka-ui migrations data-service
 ```
 
 > Сервис внутри сети использует hostnames `postgres`, `kafka`, `redis`. При локальном запуске вне Docker используйте `localhost`.

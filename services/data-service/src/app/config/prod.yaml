@@ -15,3 +15,16 @@ kafka:
   retry_timeout_ms: 2000
   topic: "scoring_results"
   group_id: data-service-group
+
+monitoring:
+  prometheus:
+    enabled: true
+    scrape_interval: 10
+  
+  jaeger:
+    enabled: true
+    endpoint: "http://jaeger:4318"
+
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s"

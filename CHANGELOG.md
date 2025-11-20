@@ -2,6 +2,15 @@
 
 ## Общие изменения
 
+### 20.11.2025
+
+#### Добавлено
+- Общий модуль наблюдаемости: Prometheus-метрики (`common.core.metrics`), OpenTelemetry-трейсинг (`common.core.tracing`), настройка логов через `common.core.logging` и middleware `common.middleware.metrics` с `request_id`.
+- В `pyproject.toml` добавлены зависимости `prometheus-client`, весь стек `opentelemetry-*` и `sentry-sdk` для трейсинга и сбора метрик.
+
+#### Изменено
+- Старый `common/system/middleware.py` заменён новой структурой `common/core` + `common/middleware`; клиенты и консьюмеры используют стандартный `logging`.
+
 ### 07.11.2025
 
 #### Добавлено
@@ -48,6 +57,17 @@
 --- 
 
 ## Data Service
+
+### 20.11.2025
+
+#### Добавлено
+- OpenTelemetry-трейсинг: инструментация FastAPI/Kafka/SQLAlchemy и спаны в методах `DataService` с доп атрибутами.
+- Эндпоинт `/metrics` отдающий метрики Prometheus.
+- Prometheus-метрики: инициализация `init_service_metrics`, middleware для подсчёта HTTP-запросов/длительности с `request_id`, отдельный роут `/metrics`.
+
+#### Изменено
+- Конфиги (`dev/prod/test.yaml`) дополнены секцией `monitoring` (prometheus/jaeger/logging); сервис грузит настройки логирования через `setup_logging`.
+- Lifespan поднимает трейсинг и метрики до создания репозиториев/консьюмера, автоматически инструктирует SQLAlchemy и завершает метрики при остановке.
 
 ### 16.11.2025
 
@@ -202,6 +222,17 @@
 
 ## Scoring Service
 
+### 20.11.2025
+
+#### Добавлено
+- OpenTelemetry-инструментация FastAPI/httpx/Kafka и трейсинг в методах `ScoringService` c доп атрибутами и событием отправки в Kafka.
+- Эндпоинт отдающий метрики Prometheus.
+- Prometheus-метрики: middleware для учёта HTTP-запросов и роут `/metrics`.
+
+#### Изменено
+- Конфиги (`dev/prod/test.yaml`) дополнились секцией `monitoring` (prometheus/jaeger/logging); сервис настраивает логирование через `setup_logging` и инициализирует трейсинг/метрики перед созданием продюсера и клиента Data Service.
+- Lifespan корректно останавливает Kafka-продюсер и обновляет метрики при завершении работы.
+
 ### 16.11.2025
 
 #### Добавлено
@@ -307,6 +338,17 @@
 ---
 
 ## Flow Selection Service
+
+### 20.11.2025
+
+#### Добавлено
+- OpenTelemetry-инструментация FastAPI/httpx/Redis и трейсинг в `ProductService.get_products` с доп атрибутами.
+- Prometheus-метрики: middleware для учёта HTTP-запросов/длительности и роут `/metrics`.
+- Эндпоинт отдающий метрики Prometheus.
+
+#### Изменено
+- Конфиги (`dev/prod/test.yaml`) расширены блоком `monitoring` (prometheus/jaeger/logging); сервис инициализирует логирование через `setup_logging` и Observability перед созданием клиентов Redis/Data Service.
+- Lifespan закрывает Redis и метрики при остановке сервиса.
 
 ### 16.11.2025
 

@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from common.clients.base_client import Client
@@ -6,9 +7,9 @@ from common.exceptions.exception import (
     ClientHttpError,
     DataServiceUnavailableError,
 )
-from common.system.middleware import logger
 from common.types.enums import FlowType
 
+logger = logging.getLogger(__name__)
 
 class DataServiceClient(Client):
     """Реализация клиента для взаимодействия с сервисом данных."""

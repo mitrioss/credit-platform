@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from common.exceptions.exception import DataServiceUnavailableError
@@ -6,11 +7,12 @@ from common.schemas.product import Product
 from common.schemas.profile import Profile
 from common.schemas.user import User
 from common.schemas.user_data_request import UserDataRequest
-from common.system.middleware import logger
 from common.types.enums import StatusType
 
 from app.clients.data_service_client import DataServiceClient
 from app.domain.loan_record import LoanRecord
+
+logger = logging.getLogger(__name__)
 
 
 class DataServiceRepository:

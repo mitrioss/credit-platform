@@ -8,10 +8,20 @@ from functools import partial
 from typing import TypedDict
 
 import uvicorn
+from common.core.logging import setup_logging
+from common.core.metrics import init_service_metrics, shutdown_service_metrics
+from common.core.tracing import (
+    instrument_fastapi,
+    instrument_kafka,
+    instrument_sqlalchemy,
+    setup_tracing,
+)
+from common.middleware.metrics import metrics_middleware
 from fastapi import FastAPI
 
 from app.api.v1.routers.data import data_router
 from app.api.v1.routers.health import health_router
+from app.api.v1.routers.metrics import metric_router
 from app.config.config import Config, KafkaConfig
 from app.data_sources.protocols.data_repository import UserRepositoryProtocol
 from app.data_sources.protocols.product_repository import (
@@ -34,47 +44,92 @@ class State(TypedDict):
     product_service: ProductService
     consumer: ScoringServiceConsumer
 
+
+def setup_observability(config: Config) -> None:
+    """
+    Инициализирует OpenTelemetry (трейсинг и метрики).
+    """
+    service_name = config.app.title
+    service_version = config.app.version
+
+    setup_tracing(service_name, config.monitoring.jaeger.enabled)
+    init_service_metrics(service_name, service_version)
+
+
+async def setup_repositories(
+    config: Config,
+) -> tuple[UserRepositoryProtocol, ProductRepositoryProtocol]:
+    """
+    Инициализирует репозитории и может заполнить их тестовыми данными.
+    """
+    engine, session_maker = create_engine_and_session(config)
+    data_repository = PostgresRepository(session_maker)
+    product_repository = ProductRepository(session_maker)
+
+    instrument_sqlalchemy(engine)
+
+    if config.app.debug:
+        await populate_repository(data_repository)
+        await populate_products(session_maker)
+
+    return data_repository, product_repository
+
+
+async def setup_consumer(
+    config: Config, data_service: DataService
+) -> ScoringServiceConsumer:
+    """
+    Инициализирует Kafka консюмер.
+    """
+    kafka_config = KafkaConfig(
+        host=config.kafka.host,
+        port=config.kafka.port,
+        session_timeout_ms=config.kafka.session_timeout_ms,
+        retry_timeout_ms=config.kafka.retry_timeout_ms,
+        topic=config.kafka.topic,
+        group_id=config.kafka.group_id,
+    )
+    consumer = ScoringServiceConsumer(kafka_config, data_service)
+    await consumer.start()
+    return consumer
+
+
 @asynccontextmanager
 async def lifespan(
     app: FastAPI, # noqa: ARG001
     config: Config
 ) -> AsyncGenerator[dict[str, object], None]:
     """
-    При запуске приложения проверяем какую БД использовать,
-    заполняем БД данными для тестирования и запускаем консюмера
+    Жизненный цикл приложения: инициализация сервисов и ресурсов при старте,
+    очистка при остановке.
     """
-    data_repository: UserRepositoryProtocol
-    product_repository: ProductRepositoryProtocol
-    _, session_maker = create_engine_and_session(config)
-    data_repository = PostgresRepository(session_maker)
-    product_repository = ProductRepository(session_maker)
-    if config.app.debug:
-        await populate_repository(data_repository)
-        await populate_products(session_maker)
+    logger = logging.getLogger(__name__)
+
+    service_name = config.app.title
+    logger.info(f'Запуск сервиса {service_name}')
+
+    setup_observability(config)
+
+    data_repository, product_repository = await setup_repositories(config)
 
     data_service = DataService(data_repository=data_repository)
     product_service = ProductService(product_repository=product_repository)
 
-    kafka_config = KafkaConfig(
-            host=config.kafka.host,
-            port=config.kafka.port,
-            session_timeout_ms=config.kafka.session_timeout_ms,
-            retry_timeout_ms=config.kafka.retry_timeout_ms,
-            topic=config.kafka.topic,
-            group_id=config.kafka.group_id
-    )
-    consumer = ScoringServiceConsumer(kafka_config, data_service)
-    await consumer.start()
+    consumer = await setup_consumer(config, data_service)
 
     yield {
         'data_service': data_service,
         'product_service': product_service,
-        'consumer': consumer
+        'consumer': consumer,
     }
 
     await consumer.stop()
+    shutdown_service_metrics()
+    logger.info(f'Остановка сервиса {service_name}')
 
 def create_app(config: Config) -> FastAPI:
+    setup_logging(config.monitoring.logging)
+
     partial_lifespan = partial(lifespan, config=config)
     app = FastAPI(
         title=config.app.title,
@@ -83,17 +138,20 @@ def create_app(config: Config) -> FastAPI:
         lifespan=partial_lifespan,
     )
 
+    instrument_fastapi(app)
+    instrument_kafka()
+
+    @app.middleware('http')
+    async def add_metrics(request, call_next): # type: ignore[no-untyped-def]
+        return await metrics_middleware(request, call_next, config.app.title)
+
     app.include_router(data_router)
     app.include_router(health_router)
+    app.include_router(metric_router)
 
     return app
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
-
     parser = argparse.ArgumentParser()
     parser.add_argument(
         '-c', '--config',
@@ -115,7 +173,7 @@ def main() -> None:
         app,
         host=config.app.host,
         port=config.app.port,
-        access_log=True,
+        access_log=False,
         log_config=None,
     )
 

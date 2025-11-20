@@ -1,13 +1,14 @@
 import asyncio
 import json
+import logging
 from typing import Any
 
 from aiokafka import AIOKafkaConsumer, ConsumerRecord
 from aiokafka.errors import KafkaConnectionError
-from common.system.middleware import logger
 
 from app.config.config import KafkaConfig
 
+logger = logging.getLogger(__name__)
 
 class KafkaConsumer:
     """Kafka consumer."""

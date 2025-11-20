@@ -1,5 +1,4 @@
-"""HTTP-клиент scoring-сервиса для взаимодействия с data-service."""
-
+import logging
 from typing import Any
 
 from common.clients.base_client import Client, RequestData
@@ -9,7 +8,8 @@ from common.exceptions.exception import (
     DataServiceUnavailableError,
     UserNotFoundError,
 )
-from common.system.middleware import logger
+
+logger = logging.getLogger(__name__)
 
 
 class DataServiceClient(Client):

@@ -16,3 +16,16 @@ redis:
   port: 6379
   ttl: 300
   prefix: "dsapronov"
+
+monitoring:
+  prometheus:
+    enabled: true
+    scrape_interval: 10
+  
+  jaeger:
+    enabled: true
+    endpoint: "http://jaeger:4318"
+
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s"

@@ -1,10 +1,11 @@
 import json
+import logging
 from collections.abc import Awaitable
 from typing import Any, cast
 
-from common.system.middleware import logger
 from redis.asyncio import Redis
 
+logger = logging.getLogger(__name__)
 
 class RedisClient:
     """Реализация редиса для кэширования"""

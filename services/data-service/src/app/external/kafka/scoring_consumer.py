@@ -1,14 +1,15 @@
+import logging
 from typing import Any
 
 from common.schemas.loan import LoanEntry
 from common.schemas.profile import Profile
 from common.schemas.user_data_request import UserDataRequest
-from common.system.middleware import logger
 
 from app.config.config import KafkaConfig
 from app.external.kafka.consumer import KafkaConsumer
 from app.services.data_service import DataService
 
+logger = logging.getLogger(__name__)
 
 class ScoringServiceConsumer(KafkaConsumer):
     """Обрабатывает события `pioneer_accepted` и `repeater_accepted` от скоринга."""

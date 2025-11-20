@@ -9,9 +9,19 @@ from typing import TypedDict
 
 import httpx
 import uvicorn
+from common.core.logging import setup_logging
+from common.core.metrics import init_service_metrics, shutdown_service_metrics
+from common.core.tracing import (
+    instrument_fastapi,
+    instrument_httpx,
+    instrument_redis,
+    setup_tracing,
+)
+from common.middleware.metrics import metrics_middleware
 from fastapi import FastAPI
 
 from app.api.v1.routers.health import health_router
+from app.api.v1.routers.metrics import metric_router
 from app.api.v1.routers.product import product_router
 from app.clients.data_service_client import DataServiceClient
 from app.config.config import Config
@@ -23,45 +33,90 @@ from app.services.product_service import ProductService
 class State(TypedDict):
     product_service: ProductService
 
+
+def setup_observability(config: Config) -> None:
+    """
+    Инициализирует OpenTelemetry (трейсинг и метрики).
+    """
+    service_name = config.app.title
+    service_version = config.app.version
+
+    setup_tracing(service_name, config.monitoring.jaeger.enabled)
+    init_service_metrics(service_name, service_version)
+
+
+async def setup_data_service_client(
+    config: Config, session: httpx.AsyncClient
+) -> DataServiceClient:
+    """
+    Инициализирует клиент для data-service.
+    """
+    return DataServiceClient(
+        base_url=config.api.data_service_url,
+        timeout=config.api.timeout,
+        retries=config.api.retries,
+        retry_delay=config.api.retry_delay,
+        session=session,
+    )
+
+
+async def setup_redis(config: Config) -> RedisClient:
+    """
+    Инициализирует Redis клиент и подключается.
+    """
+    redis = RedisClient(
+        host=config.redis.host,
+        port=config.redis.port,
+        ttl=config.redis.ttl,
+        prefix=config.redis.prefix,
+    )
+    await redis.connect()
+    return redis
+
+
+async def setup_product_service(
+    data_service_client: DataServiceClient, redis: RedisClient
+) -> ProductService:
+    """
+    Инициализирует сервис продуктов.
+    """
+    data_service_repository = DataServiceRepository(
+        data_service_client=data_service_client,
+    )
+
+    return ProductService(repository=data_service_repository, cache=redis)
+
+
 @asynccontextmanager
 async def lifespan(
-    app: FastAPI,  #noqa: ARG001
+    app: FastAPI,  # noqa: ARG001
     config: Config
 ) -> AsyncGenerator[dict[str, object], None]:
+    logger = logging.getLogger(__name__)
+
+    service_name = config.app.title
+    logger.info(f'Запуск сервиса {service_name}')
+
+    setup_observability(config)
+
     async with httpx.AsyncClient(timeout=httpx.Timeout(config.api.timeout)) as session:
-        data_service_client = DataServiceClient(
-            base_url=config.api.data_service_url,
-            timeout=config.api.timeout,
-            retries=config.api.retries,
-            retry_delay=config.api.retry_delay,
-            session=session
-        )
+        data_service_client = await setup_data_service_client(config, session)
 
-        redis = RedisClient(
-            host=config.redis.host,
-            port=config.redis.port,
-            ttl=config.redis.ttl,
-            prefix=config.redis.prefix,
-        )
+        redis = await setup_redis(config)
 
-        await redis.connect()
-
-        data_service_repository = DataServiceRepository(
-            data_service_client=data_service_client,
-        )
-
-        product_service = ProductService(
-            repository=data_service_repository,
-            cache=redis
-        )
+        product_service = await setup_product_service(data_service_client, redis)
 
         yield {
             'product_service': product_service,
         }
 
         await redis.disconnect()
+        shutdown_service_metrics()
+        logger.info(f'Остановка сервиса {service_name}')
 
 def create_app(config: Config) -> FastAPI:
+    setup_logging(config.monitoring.logging)
+
     partial_lifespan = partial(lifespan, config=config)
     app = FastAPI(
         title=config.app.title,
@@ -70,8 +125,17 @@ def create_app(config: Config) -> FastAPI:
         lifespan=partial_lifespan,
     )
 
+    instrument_fastapi(app)
+    instrument_httpx()
+    instrument_redis()
+
+    @app.middleware('http')
+    async def add_metrics(request, call_next): # type: ignore[no-untyped-def]
+        return await metrics_middleware(request, call_next, config.app.title)
+
     app.include_router(product_router)
     app.include_router(health_router)
+    app.include_router(metric_router)
 
     return app
 

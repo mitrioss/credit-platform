@@ -59,15 +59,15 @@ async def metrics_middleware(request: Request, call_next, service_name: str):
             method=request.method,
             endpoint=request.url.path,
             status=status,
-            service=service_name
-            student=student
+            service=service_name,
+            student=student,
         ).inc()
         
         http_request_duration_seconds.labels(
             method=request.method,
             endpoint=request.url.path,
-            service=service_name
-            student=student
+            service=service_name,
+            student=student,
         ).observe(duration)
         
         logger.info(

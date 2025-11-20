@@ -2,6 +2,7 @@ from asyncio import TaskGroup
 from http import HTTPStatus
 from typing import cast
 
+from common.core.metrics import app_ready_status
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.api.v1.routers.depends import get_scoring_service
@@ -43,9 +44,14 @@ async def ready(service: ScoringService = Depends(get_scoring_service)) -> Respo
             _ = tg.create_task(check_producer())
     except* Exception as eg:
         errors = '; '.join(str(e) for e in eg.exceptions)
+
+        app_ready_status.set(0)
+
         raise HTTPException(
             status_code=HTTPStatus.SERVICE_UNAVAILABLE,
             detail=f'Сервис не готов: {errors}'
         ) from None
+
+    app_ready_status.set(1)
 
     return Response(status_code=HTTPStatus.OK)

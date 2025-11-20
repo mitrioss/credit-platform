@@ -44,7 +44,7 @@ def init_service_metrics(service_name: str, version: str = "1.0.0") -> None:
     """Инициализация метрик при запуске сервиса."""
     app_info.labels(version=version, service=service_name).set(1)
     app_live_status.set(1)
-    app_ready_status.set(1)
+    app_ready_status.set(0)
 
 
 def shutdown_service_metrics() -> None:

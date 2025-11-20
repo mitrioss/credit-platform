@@ -1,6 +1,7 @@
 from http import HTTPStatus
 from typing import cast
 
+from common.core.metrics import app_ready_status
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.api.v1.routers.depends import get_product_service
@@ -30,9 +31,13 @@ async def ready(service: ProductService = Depends(get_product_service)) -> Respo
     try:
         await data_client.get('health/live')
     except Exception as e:
+        app_ready_status.set(1)
+
         raise HTTPException(
             status_code=HTTPStatus.SERVICE_UNAVAILABLE,
             detail=f'Сервис не готов: {e}'
         ) from None
+
+    app_ready_status.set(1)
 
     return Response(status_code=HTTPStatus.OK)

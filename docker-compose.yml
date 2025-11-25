@@ -1,11 +1,10 @@
 version: '3.9'
 
+#  INFRASTRUCTURE SERVICES
+
 services:
-  # --- INFRA ---
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.1
-    container_name: zookeeper
-    restart: unless-stopped
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
@@ -14,8 +13,6 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.6.1
-    container_name: kafka
-    restart: unless-stopped
     depends_on:
       - zookeeper
     ports:
@@ -28,18 +25,19 @@ services:
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-    healthcheck:
-      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+    
     volumes:
       - kafka_data:/var/lib/kafka/data
 
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui
-    restart: unless-stopped
     depends_on:
       - kafka
     environment:
@@ -52,9 +50,17 @@ services:
     image: redis:7-alpine
     container_name: redis
     restart: unless-stopped
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: >
+      redis-server --appendonly yes --appendfsync everysec
     ports:
       - "6379:6379"
+    volumes:
+    - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   postgres:
     image: postgres:17-alpine
@@ -69,19 +75,20 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-        test: ["CMD-SHELL", "pg_isready -U shift_user -d data_service"]
-        interval: 5s
-        timeout: 5s
-        retries: 20
-  
+      test: ["CMD-SHELL", "pg_isready -U shift_user -d data_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   postgres_test:
     image: postgres:17-alpine
-    ports:
-      - "5433:5432"
+    container_name: postgres_test
     environment:
       POSTGRES_USER: test_user
       POSTGRES_PASSWORD: test_password
       POSTGRES_DB: test_data_service
+    ports:
+      - "5433:5432"
 
   pgadmin:
     image: dpage/pgadmin4:9.9
@@ -96,6 +103,8 @@ services:
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
       - "5050:80"
+
+  #  APPLICATION SERVICES
 
   migrations:
     build:
@@ -121,7 +130,7 @@ services:
       - "8002:8002"
     environment:
       DATABASE_URL: postgresql+asyncpg://shift_user:shift_password@postgres:5432/data_service
-      CONFIG_FILE: services/data-service/src/app/config/dev.yaml
+      CONFIG_FILE: services/data-service/src/config/dev.yaml
     depends_on:
       kafka:
         condition: service_healthy
@@ -137,12 +146,35 @@ services:
     ports:
       - "8001:8001"
     environment:
-      CONFIG_FILE: services/scoring-service/src/app/config/dev.yaml
+      CONFIG_FILE: services/scoring-service/src/config/dev.yaml
     depends_on:
+      antifraud-service:
+        condition: service_started
       data-service:
         condition: service_started
       kafka:
         condition: service_healthy
+
+  antifraud-service:
+    build:
+      context: .
+      dockerfile: services/antifraud-service/Dockerfile
+    container_name: antifraud-service
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      CONFIG_FILE: services/antifraud-service/src/config/dev.yaml
+    depends_on:
+      data-service:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   flow-selection-service:
     build:
@@ -157,6 +189,7 @@ services:
     depends_on:
       - data-service
 
+#  NETWORK & VOLUMES
 networks:
   default:
     name: end2end-project_default
@@ -164,3 +197,4 @@ networks:
 volumes:
   postgres_data:
   kafka_data:
+  redis_data:

@@ -2,33 +2,50 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from common.schemas.profile import Profile
 from common.schemas.user import User
 from common.types.enums import EmploymentType
 from httpx import ASGITransport, AsyncClient
 
-from app.api.v1.routers.depends import get_scoring_service
-from app.config.config import Config
+from app.api.depends import get_scoring_service
+from app.config.rules_config import RulesConfig
+from app.config_schema import Config
 from app.data_sources.repositories.data_service_repository import DataServiceRepository
+from app.domain.repeater import RepeaterData
 from app.external.kafka.producer import KafkaProducer
 from app.service import create_app
+from app.services.antifraud_service import AntifraudService
+from app.services.scorer.history import HistoryScorer
+from app.services.scorer.pioneer import PioneerScorer
+from app.services.scorer.repeater import RepeaterScorer
 from app.services.scoring_service import ScoringService
 
 TESTS_DIR = Path(__file__).parent
-CONFIG_PATH = TESTS_DIR.parent.parent / 'app' / 'config' / 'test.yaml'
+CONFIG_PATH = TESTS_DIR.parent.parent / 'config' / 'test.yaml'
+RULES_CONFIG = RulesConfig.load(
+    Path(__file__).parent.parent.parent / 'app' / 'config' / 'rules'
+)
 
 @pytest.fixture
 def mock_data_service_repo(mocker, test_user):
-    """Мок-репозиторий, эмулирующий корректное поведение DataServiceRepository."""
+    """Мок-репозиторий, эмулирующий поведение DataServiceRepository."""
     repo = mocker.AsyncMock(spec=DataServiceRepository)
 
     async def get_user_data(phone: str):
         if phone == test_user.phone:
-            return (test_user, [])
+            profile = Profile(
+                age=test_user.age,
+                monthly_income=test_user.monthly_income,
+                employment_type=test_user.employment_type,
+                has_property=test_user.has_property,
+            )
+            return RepeaterData(profile=profile, history=[])
         return None
 
     repo.get_user_data =  mocker.AsyncMock(side_effect=get_user_data)
-    repo.add_user.return_value = mocker.AsyncMock(return_value=None)
-    repo.add_loan_record.return_value = mocker.AsyncMock(return_value=None)
+    repo.add_user = mocker.AsyncMock(return_value=None)
+    repo.add_loan_record = mocker.AsyncMock(return_value=None)
+    repo.add_user_with_loan = mocker.AsyncMock(return_value=None)
 
     return repo
 
@@ -37,9 +54,26 @@ def mock_producer(mocker):
     return mocker.AsyncMock(spec=KafkaProducer)
 
 @pytest.fixture
-def mock_scoring_service(mock_data_service_repo, mock_producer):
+def mock_scoring_service(mocker, mock_data_service_repo, mock_producer):
     """Создаёт ProductService с замоканным репозиторием."""
-    return ScoringService(repository=mock_data_service_repo, producer=mock_producer)
+    antifraud_service = mocker.AsyncMock(spec=AntifraudService)
+    antifraud_service.check_pioneer.return_value = True
+    antifraud_service.check_repeater.return_value = True
+
+    history_scorer = HistoryScorer(RULES_CONFIG.repeater)
+    pioneer_scorer = PioneerScorer(RULES_CONFIG.pioneer)
+    repeater_scorer = RepeaterScorer(
+        repeater_rules=RULES_CONFIG.repeater,
+        history_scorer=history_scorer,
+    )
+
+    return ScoringService(
+        repository=mock_data_service_repo,
+        pioneer_scorer=pioneer_scorer,
+        repeater_scorer=repeater_scorer,
+        antifraud_service=antifraud_service,
+        producer=mock_producer,
+    )
 
 @pytest_asyncio.fixture
 async def async_test_client(mock_scoring_service):

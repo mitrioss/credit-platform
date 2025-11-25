@@ -3,14 +3,12 @@ from http import HTTPStatus
 import pytest
 
 
-@pytest.mark.asyncio
 async def test_live_returns_200_ok(async_test_client):
     """Проверяет, что /health/live всегда возвращает 200 OK."""
     response = await async_test_client.get('/health/live')
     assert response.status_code == HTTPStatus.OK
 
 
-@pytest.mark.asyncio
 async def test_ready_returns_200_when_all_ok(
     async_test_client,
     setup_health_dependencies
@@ -25,7 +23,6 @@ async def test_ready_returns_200_when_all_ok(
     assert response.text == ''
 
 
-@pytest.mark.asyncio
 async def test_ready_returns_503_when_kafka_unavailable(
     async_test_client,
     setup_health_dependencies
@@ -35,10 +32,9 @@ async def test_ready_returns_503_when_kafka_unavailable(
 
     response = await async_test_client.get('/health/ready')
     assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
-    assert 'Kafka недоступна' in response.json()['detail']
+    assert 'Kafka is unavailable' in response.json()['detail']
 
 
-@pytest.mark.asyncio
 async def test_ready_returns_503_when_postgres_unavailable(
     async_test_client,
     setup_health_dependencies
@@ -48,7 +44,7 @@ async def test_ready_returns_503_when_postgres_unavailable(
 
     response = await async_test_client.get('/health/ready')
     assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
-    assert 'PostgreSQL недоступен' in response.json()['detail']
+    assert 'PostgreSQL is unavailable' in response.json()['detail']
 
 
 @pytest.mark.asyncio
@@ -62,5 +58,5 @@ async def test_ready_returns_503_when_both_unavailable(
     response = await async_test_client.get('/health/ready')
     assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     detail = response.json()['detail']
-    assert 'PostgreSQL недоступен' in detail
-    assert 'Kafka недоступна' in detail
+    assert 'PostgreSQL is unavailable' in detail
+    assert 'Kafka is unavailable' in detail

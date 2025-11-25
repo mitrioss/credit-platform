@@ -1,7 +1,9 @@
 import pytest
+from common.schemas.profile import Profile
 from common.types.enums import EmploymentType
 
 from app.api.v1.schemas.decision import DecisionType
+from app.domain.repeater import RepeaterData
 
 
 @pytest.mark.asyncio
@@ -24,27 +26,6 @@ async def test_pioneer_scoring_accepted(
     assert data['decision'] == DecisionType.accepted
     assert data['product'] == expected_product
 
-
-@pytest.mark.asyncio
-async def test_pioneer_scoring_auto_reject(
-    async_test_client,
-    test_user,
-    products_list
-):
-    test_user.age = 17
-
-    response = await async_test_client.post(
-        '/api/v1/scoring/pioneer',
-        json={
-            'user_data': test_user.model_dump(),
-            'products': products_list
-        }
-    )
-    data = response.json()
-
-    assert response.status_code == 200
-    assert data['decision'] == DecisionType.rejected
-    assert data['product'] is None
 
 
 @pytest.mark.asyncio
@@ -76,7 +57,15 @@ async def test_repeater_scoring_accepted(
     expected_product_for_repeater,
     mock_data_service_repo
 ):
-    mock_data_service_repo.get_user_data.return_value = (test_user, [])
+    profile = Profile(
+        age=test_user.age,
+        monthly_income=test_user.monthly_income,
+        employment_type=test_user.employment_type,
+        has_property=test_user.has_property,
+    )
+    mock_data_service_repo.get_user_data.return_value = RepeaterData(
+        profile=profile, history=[]
+    )
 
     response = await async_test_client.post(
         '/api/v1/scoring/repeater',
@@ -93,30 +82,6 @@ async def test_repeater_scoring_accepted(
 
 
 @pytest.mark.asyncio
-async def test_repeater_scoring_auto_reject(
-    async_test_client,
-    test_user,
-    products_list,
-    mock_data_service_repo
-):
-    test_user.age = 17
-    mock_data_service_repo.get_user_data.return_value = (test_user, [])
-
-    response = await async_test_client.post(
-        '/api/v1/scoring/repeater',
-        json={
-            'phone': test_user.phone,
-            'products': products_list
-        }
-    )
-    data = response.json()
-
-    assert response.status_code == 200
-    assert data['decision'] == DecisionType.rejected
-    assert data['product'] is None
-
-
-@pytest.mark.asyncio
 async def test_repeater_scoring_reject(
     async_test_client,
     test_user,
@@ -126,7 +91,15 @@ async def test_repeater_scoring_reject(
     test_user.has_property = False
     test_user.age = 18
     test_user.employment_type = EmploymentType.freelance
-    mock_data_service_repo.get_user_data.return_value = (test_user, [])
+    profile = Profile(
+        age=test_user.age,
+        monthly_income=test_user.monthly_income,
+        employment_type=test_user.employment_type,
+        has_property=test_user.has_property,
+    )
+    mock_data_service_repo.get_user_data.return_value = RepeaterData(
+        profile=profile, history=[]
+    )
 
     response = await async_test_client.post(
         '/api/v1/scoring/repeater',
@@ -145,11 +118,21 @@ async def test_repeater_scoring_reject(
 @pytest.mark.parametrize(
     ('phone', 'age', 'monthly_income', 'employment_type', 'has_property'),
     [
-        pytest.param('89123456789', 18, 50_000, EmploymentType.full_time, True, id='invalid_phone_prefix'),
-        pytest.param('79123456789', 'восемнадцать', 50_000, EmploymentType.full_time, True, id='age_not_int'),
-        pytest.param('79123456789', 25, 'пятьдесят тысяч', EmploymentType.full_time, True, id='income_not_numeric'),
-        pytest.param('79123456789', 26, 50_000, True, True, id='employment_type_not_enum'),
-        pytest.param('79123456789', 27, 50_000, EmploymentType.full_time, None, id='has_property_is_none'),
+        pytest.param(
+            '89123456789', 18, 50_000, EmploymentType.full_time, True, id='invalid_phone_prefix'
+        ),
+        pytest.param(
+            '79123456789', 'восемнадцать', 50_000, EmploymentType.full_time, True, id='age_not_int'
+        ),
+        pytest.param(
+            '79123456789', 25, 'пятьдесят тысяч', EmploymentType.full_time, True, id='income_not_numeric'
+        ),
+        pytest.param(
+            '79123456789', 26, 50_000, True, True, id='employment_type_not_enum'
+        ),
+        pytest.param(
+            '79123456789', 27, 50_000, EmploymentType.full_time, None, id='has_property_is_none'
+        ),
     ]
 )
 @pytest.mark.asyncio

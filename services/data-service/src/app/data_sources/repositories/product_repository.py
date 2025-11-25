@@ -1,4 +1,3 @@
-from common.schemas.product import Product as ProductSchema
 from common.types.enums import FlowType
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -15,17 +14,15 @@ class ProductRepository:
     async def get_products(
             self,
             flow_type: FlowType | None = None
-    ) -> list[ProductSchema]:
+    ) -> list[ProductORM]:
         """Возвращает список продуктов, при необходимости фильтруя по типу флоу."""
+
         async with self._session_maker() as session:
             sql_request = select(ProductORM)
             if flow_type:
                 sql_request = sql_request.where(ProductORM.flow_type == flow_type)
 
             result = await session.scalars(sql_request)
-            products = result.all()
+            products: list[ProductORM] = list(result)
 
-            return [
-                ProductSchema.model_validate(product, from_attributes=True)
-                for product in products
-            ]
+            return products

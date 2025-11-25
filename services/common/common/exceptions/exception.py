@@ -16,3 +16,11 @@ class UserNotFoundError(Exception):
 class DataServiceUnavailableError(Exception):
     """Сервис данных недоступен"""
     pass
+
+class AntifraudServiceUnavailableError(Exception):
+    """Сервис данных недоступен"""
+    pass
+
+class CacheUnavailableError(Exception):
+    """Сервис кэширования недоступен"""
+    pass

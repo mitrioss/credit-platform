@@ -1,6 +1,6 @@
 # Data Service
 
-Микросервис хранит профили пользователей и их кредитную историю, принимает события из `scoring-service` и предоставляет HTTP API для чтения/изменения данных.
+Микросервис хранит профили пользователей и их кредитную историю, принимает события из `scoring-service` и предоставляет HTTP API для чтения/изменения данных. Используется `flow-selection-service` и `antifraud-service` для получения профилей, истории и snapshot'ов.
 
 ## 📁 Структура проекта
 
@@ -34,6 +34,7 @@ services/data-service/
 - Создание и обновление профиля пользователя
 - Добавление и обновление записей о кредитах пользователя
 - Получение каталога кредитных продуктов, в том числе с фильтрацией по типу флоу (`pioneer`/`repeater`)
+- Получение snapshot профиля по `loan_id` (используется antifraud-service)
 - Проверка на дублирование записей займа
 - Валидация входных данных через Pydantic-схемы
 - Обработка ошибок (404/422/500)
@@ -81,7 +82,13 @@ GET /api/v1/products?flow_type={flow_type?}
 Параметр `flow_type` необязательный. Поддерживаемые значения: `pioneer`, `repeater`.  
 Запрос без параметров возвращает полный список.
 
+### 📥 Snapshot профиля по займу (для antifraud-service)
+
+```http
+GET /api/v1/loans/{loan_id}/profile-snapshot
 ```
+
+Возвращает профиль пользователя на момент выдачи займа.
 
 ## 📝 Пример ошибок
 
@@ -155,6 +162,12 @@ kafka:
   topic: "scoring_results"
   group_id: data-service-group
 ```
+
+## 🔗 Взаимодействие с сервисами
+
+- `scoring-service` → публикует события в Kafka (`scoring_results`), которые обрабатываются консюмером data-service.
+- `flow-selection-service` → читает каталог продуктов через `/api/v1/products?flow_type=...`.
+- `antifraud-service` → читает профиль/историю через `/api/v1/user-data?phone=...` и snapshot профиля по займу через `/api/v1/loans/{loan_id}/profile-snapshot` (base URL в `docker-compose`: `http://data-service:8002`).
 
 ## Документация 
 

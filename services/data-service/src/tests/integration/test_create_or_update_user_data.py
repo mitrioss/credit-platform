@@ -1,7 +1,8 @@
 import pytest
+from common.schemas.loan import LoanEntry
+from common.schemas.profile import Profile
 
 
-@pytest.mark.asyncio
 async def test_create_profile_and_loan_entry(
     async_test_client,
     real_data_repository,
@@ -17,14 +18,21 @@ async def test_create_profile_and_loan_entry(
             'loan_entry': test_loan_entry.model_dump(mode='json')
         }
     )
-    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
-    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
+    stored_profile_orm = await real_data_repository.get_user_by_phone(test_phone)
+    stored_loan_entries_orm = await real_data_repository.get_history_by_phone(
+        test_phone
+    )
+    stored_profile = Profile.model_validate(stored_profile_orm, from_attributes=True)
+    stored_loan_entries = [
+        LoanEntry.model_validate(entry, from_attributes=True)
+        for entry in stored_loan_entries_orm
+    ]
 
     assert response.status_code == 201
     assert stored_profile == test_profile
     assert stored_loan_entries == [test_loan_entry]
 
-@pytest.mark.asyncio
+
 async def test_update_profile_and_loan_entry(
     async_test_client,
     real_data_repository,
@@ -45,8 +53,15 @@ async def test_update_profile_and_loan_entry(
             'loan_entry': test_loan_entry_updated.model_dump(mode='json')
         }
     )
-    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
-    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
+    stored_profile_orm = await real_data_repository.get_user_by_phone(test_phone)
+    stored_loan_entries_orm = await real_data_repository.get_history_by_phone(
+        test_phone
+    )
+    stored_profile = Profile.model_validate(stored_profile_orm, from_attributes=True)
+    stored_loan_entries = [
+        LoanEntry.model_validate(entry, from_attributes=True)
+        for entry in stored_loan_entries_orm
+    ]
 
     assert response.status_code == 200
     assert stored_profile == test_profile_updated
@@ -54,7 +69,7 @@ async def test_update_profile_and_loan_entry(
     assert stored_loan_entries[0].status == test_loan_entry_updated.status
     assert stored_loan_entries[0].close_date == test_loan_entry_updated.close_date
 
-@pytest.mark.asyncio
+
 async def test_create_profile_success(
     async_test_client,
     real_data_repository,
@@ -67,12 +82,13 @@ async def test_create_profile_success(
             'profile': test_profile.model_dump()
         }
     )
-    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
+    stored_profile_orm = await real_data_repository.get_user_by_phone(test_phone)
+    stored_profile = Profile.model_validate(stored_profile_orm, from_attributes=True)
 
     assert response.status_code == 201
     assert stored_profile == test_profile
 
-@pytest.mark.asyncio
+
 async def test_update_profile_success(
     async_test_client,
     real_data_repository,
@@ -89,12 +105,13 @@ async def test_update_profile_success(
             'profile': test_profile_updated.model_dump()
         }
     )
-    stored_profile = await real_data_repository.get_user_by_phone(test_phone)
+    stored_profile_orm = await real_data_repository.get_user_by_phone(test_phone)
+    stored_profile = Profile.model_validate(stored_profile_orm, from_attributes=True)
 
     assert response.status_code == 200
     assert stored_profile == test_profile_updated
 
-@pytest.mark.asyncio
+
 async def test_create_loan_entry_success(
     async_test_client,
     real_data_repository,
@@ -111,12 +128,18 @@ async def test_create_loan_entry_success(
             'loan_entry': test_loan_entry.model_dump(mode='json')
         }
     )
-    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
+    stored_loan_entries_orm = await real_data_repository.get_history_by_phone(
+        test_phone
+    )
+    stored_loan_entries = [
+        LoanEntry.model_validate(entry, from_attributes=True)
+        for entry in stored_loan_entries_orm
+    ]
 
     assert response.status_code == 200
     assert stored_loan_entries == [test_loan_entry]
 
-@pytest.mark.asyncio
+
 async def test_update_loan_entry_success(
     async_test_client,
     real_data_repository,
@@ -135,14 +158,20 @@ async def test_update_loan_entry_success(
             'loan_entry': test_loan_entry_updated.model_dump(mode='json')
         }
     )
-    stored_loan_entries = await real_data_repository.get_history_by_phone(test_phone)
+    stored_loan_entries_orm = await real_data_repository.get_history_by_phone(
+        test_phone
+    )
+    stored_loan_entries = [
+        LoanEntry.model_validate(entry, from_attributes=True)
+        for entry in stored_loan_entries_orm
+    ]
 
     assert response.status_code == 200
     assert stored_loan_entries[0].loan_id == test_loan_entry_updated.loan_id
     assert stored_loan_entries[0].status == test_loan_entry_updated.status
     assert stored_loan_entries[0].close_date == test_loan_entry_updated.close_date
 
-@pytest.mark.asyncio
+
 async def test_create_or_update_user_data_user_no_data(
     async_test_client,
     test_phone,
@@ -154,7 +183,7 @@ async def test_create_or_update_user_data_user_no_data(
 
     assert response.status_code == 404
 
-@pytest.mark.asyncio
+
 async def test_create_loan_entry_user_not_found(
     async_test_client,
     test_phone,
@@ -170,7 +199,7 @@ async def test_create_loan_entry_user_not_found(
 
     assert response.status_code == 404
 
-@pytest.mark.asyncio
+
 async def test_update_loan_entry_user_not_found(
     async_test_client,
     test_phone,
@@ -187,7 +216,7 @@ async def test_update_loan_entry_user_not_found(
 
     assert response.status_code == 404
 
-@pytest.mark.asyncio
+
 async def test_update_loan_entry_not_found(
     async_test_client,
     real_data_repository,
@@ -207,7 +236,7 @@ async def test_update_loan_entry_not_found(
 
     assert response.status_code == 404
 
-@pytest.mark.asyncio
+
 @pytest.mark.parametrize(
     'invalid_phone',
     [

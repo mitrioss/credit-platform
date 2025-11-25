@@ -1,0 +1,14 @@
+min_age: 18
+min_monthly_income: 10000
+disallowed_employment_types:
+  - unemployed
+
+open_status_max_days: 180
+income_increase_threshold: 2.0
+income_decrease_threshold: 0.5
+allowed_profile_change_days: 30
+employment_downgrade:
+  from: full_time
+  to:
+    - freelance
+    - unemployed

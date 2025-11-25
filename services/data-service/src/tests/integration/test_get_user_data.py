@@ -1,7 +1,6 @@
 import pytest
 
 
-@pytest.mark.asyncio
 async def test_get_user_data(
     async_test_client,
     real_data_repository,
@@ -17,15 +16,13 @@ async def test_get_user_data(
     assert data['phone'] == test_phone
     assert data['profile'] == test_profile.model_dump()
 
-@pytest.mark.asyncio
 async def test_get_user_data_not_found(async_test_client, test_phone):
     response = await async_test_client.get(f'/api/v1/user-data?phone={test_phone}')
     assert response.status_code == 404
     assert response.json()['detail'] == (
-        f'Пользователь с номером {test_phone} не найден'
+        f'User with phone {test_phone} not found'
     )
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     'invalid_phone',
     [

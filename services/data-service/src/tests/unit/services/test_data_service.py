@@ -1,10 +1,9 @@
 import pytest
-from common.schemas.user_data_request import UserDataRequest
+from common.schemas.data_request import UserDataRequest
 
 from app.services.exceptions import DataNotFoundError, InvalidUserDataError
 
 
-@pytest.mark.asyncio
 async def test_get_user_data_by_phone_success(
     test_service,
     mock_repo,
@@ -25,14 +24,17 @@ async def test_get_user_data_by_phone_success(
     mock_repo.get_history_by_phone.assert_awaited_once_with(test_phone)
 
 
-@pytest.mark.asyncio
-async def get_user_data_by_phone_not_found(test_service, test_phone):
+
+async def test_get_user_data_by_phone_not_found(mock_repo, test_service, test_phone):
+    mock_repo.get_user_by_phone.return_value = None
+    mock_repo.get_history_by_phone.return_value = None
+
     with pytest.raises(
         DataNotFoundError,
-        match=f'Пользователь с номером {test_phone} не найден'):
+        match=f'User with phone {test_phone} not found'):
         await test_service.get_user_data_by_phone(test_phone)
 
-@pytest.mark.asyncio
+
 async def test_create_profile_and_loan_entry(
     test_service,
     mock_repo,
@@ -62,7 +64,7 @@ async def test_create_profile_and_loan_entry(
     mock_repo.create_loan_entry.assert_awaited_once_with(test_phone, test_loan_entry)
     mock_repo.get_history_by_phone.assert_awaited_with(test_phone)
 
-@pytest.mark.asyncio
+
 async def test_update_profile_and_create_loan_entry(
     test_service,
     mock_repo,
@@ -95,7 +97,7 @@ async def test_update_profile_and_create_loan_entry(
     mock_repo.update_loan_entry.assert_not_awaited()
     mock_repo.get_history_by_phone.assert_awaited_with(test_phone)
 
-@pytest.mark.asyncio
+
 async def test_update_profile_and_loan_entry(
     test_service,
     mock_repo,
@@ -142,7 +144,7 @@ async def test_update_profile_and_loan_entry(
         test_loan_entry_updated
     )
 
-@pytest.mark.asyncio
+
 async def test_create_profile_success(
     test_service,
     mock_repo,
@@ -164,7 +166,7 @@ async def test_create_profile_success(
     mock_repo.update_user.assert_not_awaited()
     mock_repo.get_history_by_phone.assert_awaited_with(test_phone)
 
-@pytest.mark.asyncio
+
 async def test_update_profile_success(
     test_service,
     mock_repo,
@@ -186,13 +188,14 @@ async def test_update_profile_success(
     mock_repo.update_user.assert_awaited_once_with(test_phone, test_profile_updated)
     mock_repo.get_user_by_phone.assert_awaited_with(test_phone)
 
-@pytest.mark.asyncio
+
 async def test_create_loan_entry_success(
     test_service,
     mock_repo,
     test_phone,
     test_profile,
-    test_loan_entry
+    test_loan_entry,
+    mock_snapshot_service,
     ):
     mock_repo.get_user_by_phone.return_value = test_profile
     mock_repo.get_history_by_phone.return_value = [test_loan_entry]
@@ -211,8 +214,9 @@ async def test_create_loan_entry_success(
 
     mock_repo.create_loan_entry.assert_awaited_once_with(test_phone, test_loan_entry)
     mock_repo.get_history_by_phone.assert_awaited_with(test_phone)
+    mock_snapshot_service.create_snapshot.assert_awaited_once()
 
-@pytest.mark.asyncio
+
 async def test_update_loan_entry_success(
     test_service,
     mock_repo,
@@ -253,7 +257,6 @@ async def test_update_loan_entry_success(
         test_loan_entry_updated
     )
 
-@pytest.mark.asyncio
 async def test_create_or_update_user_data_user_no_data(test_service, test_phone):
     user_data = UserDataRequest(
         phone=test_phone,
@@ -261,11 +264,10 @@ async def test_create_or_update_user_data_user_no_data(test_service, test_phone)
 
     with pytest.raises(
         InvalidUserDataError,
-        match='Нужно передать хотя бы profile или loan_entry'
+        match='At least profile or loan_entry must be provided'
     ):
         await test_service.create_or_update_user_data(user_data)
 
-@pytest.mark.asyncio
 async def test_create_loan_entry_user_not_found(
     test_service,
     mock_repo,
@@ -280,12 +282,11 @@ async def test_create_loan_entry_user_not_found(
 
     with pytest.raises(
         DataNotFoundError,
-        match=f'Пользователь с номером {test_phone} не найден'
+        match=f'User with phone {test_phone} not found during loan operation'
     ):
         await test_service.create_or_update_user_data(user_data)
 
 
-@pytest.mark.asyncio
 async def test_update_loan_entry_not_found(
     test_service,
     mock_repo,
@@ -295,8 +296,8 @@ async def test_update_loan_entry_not_found(
     ):
     mock_repo.get_user_by_phone.return_value = test_profile
     mock_repo.update_loan_entry.side_effect = DataNotFoundError(
-        f'Запись с loan_id {test_loan_entry_updated.loan_id} не найдена '
-        f'для пользователя с номером телефона {test_phone}'
+        f'Loan entry с loan_id {test_loan_entry_updated.loan_id}'
+        f'not found for user {test_phone}'
     )
     user_data = UserDataRequest(
         phone=test_phone,
@@ -307,8 +308,8 @@ async def test_update_loan_entry_not_found(
     with pytest.raises(
         DataNotFoundError,
         match=(
-            f'Запись с loan_id {test_loan_entry_updated.loan_id}'
-            f' не найдена для пользователя с номером телефона {test_phone}'
+            f'Loan entry {test_loan_entry_updated.loan_id} '
+            f'not found for user {test_phone}'
         )
     ):
         await test_service.create_or_update_user_data(user_data)

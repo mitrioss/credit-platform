@@ -11,22 +11,27 @@ from common.types.enums import EmploymentType, ProductNameType, StatusType
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.api.v1.routers.depends import (
+from app.api.depends import (
     get_consumer,
     get_data_service,
     get_product_service,
+    get_snapshot_service,
 )
-from app.config.config import Config
+from app.config_schema import Config
 from app.data_sources.models.base import Base
 from app.data_sources.repositories.populate_repository import populate_products
-from app.data_sources.repositories.postgres_repository import PostgresRepository
 from app.data_sources.repositories.product_repository import ProductRepository
+from app.data_sources.repositories.profile_snapshot_repository import (
+    ProfileSnapshotRepository,
+)
+from app.data_sources.repositories.user_repository import PostgresRepository
 from app.service import create_app
 from app.services.data_service import DataService
 from app.services.product_service import ProductService
+from app.services.profile_snapshot_service import ProfileSnapshotService
 
 TESTS_DIR = Path(__file__).parent
-CONFIG_PATH = TESTS_DIR.parent.parent / 'app' / 'config' / 'test.yaml'
+CONFIG_PATH = TESTS_DIR.parent.parent / 'config' / 'test.yaml'
 
 @pytest.fixture(scope='session')
 def test_postgres_url():
@@ -61,14 +66,21 @@ async def real_data_repository(test_session_maker):
     """Реальный репозиторий для каждого теста."""
     yield PostgresRepository(test_session_maker)
 
+@pytest_asyncio.fixture(scope='function')
+async def real_snapshot_repository(test_session_maker):
+    """Репозиторий snapshot'ов профиля."""
+    yield ProfileSnapshotRepository(test_session_maker)
+
 @pytest_asyncio.fixture
-async def async_test_client(real_data_repository):
+async def async_test_client(real_data_repository, real_snapshot_repository):
     """Асинхронный клиент для интеграционных тестов (через httpx.AsyncClient)."""
     config = Config.from_yaml(CONFIG_PATH)
     app = create_app(config)
 
-    service = DataService(real_data_repository)
+    snapshot_service = ProfileSnapshotService(real_snapshot_repository)
+    service = DataService(real_data_repository, snapshot_service)
     app.dependency_overrides[get_data_service] = lambda: service
+    app.dependency_overrides[get_snapshot_service] = lambda: snapshot_service
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -134,6 +146,7 @@ def test_loan_entry():
         issue_date=date(2025, 9, 15),
         term_days=30,
         interest_rate_daily = Decimal('17.6'),
+        overdue=False,
         status=StatusType.open,
         close_date=None
     )
@@ -164,7 +177,7 @@ def setup_health_dependencies(mocker, async_test_client):
             mock_repo.check_connection = mocker.AsyncMock(return_value=True)
         else:
             mock_repo.check_connection = mocker.AsyncMock(
-                side_effect=ConnectionError('PostgreSQL недоступен')
+                side_effect=ConnectionError('PostgreSQL is unavailable ')
             )
 
         mock_service.data_repository = mock_repo

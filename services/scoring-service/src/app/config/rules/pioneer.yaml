@@ -1,0 +1,23 @@
+age:
+  - {min: 18, max: 25, points: 1}
+  - {min: 26, max: 40, points: 3}
+  - {min: 41, points: 2}
+
+income:
+  - {min: 10000, max: 29999, points: 1}
+  - {min: 30000, max: 49999, points: 2}
+  - {min: 50000, points: 3}
+
+employment:
+  freelance: 1
+  full_time: 3
+
+property: 2
+
+min_score: 4
+
+product_mapping:
+  - {min_score: 0, product: null}
+  - {min_score: 5, product: "MicroLoan"}
+  - {min_score: 7, product: "QuickMoney"}
+  - {min_score: 9, product: "ConsumerLoan"}

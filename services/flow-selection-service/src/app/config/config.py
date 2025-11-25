@@ -1,4 +1,4 @@
-from common.config.base_conifg import BaseConfig
+from common.config.base_config import BaseConfig
 from pydantic import BaseModel, Field
 
 

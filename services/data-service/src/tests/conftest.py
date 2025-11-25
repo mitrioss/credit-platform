@@ -9,12 +9,13 @@ from common.schemas.product import Product
 from common.schemas.profile import Profile
 from common.types.enums import EmploymentType, ProductNameType, StatusType
 
-from app.config.config import Config, KafkaConfig
+from app.config_schema import Config, KafkaConfig
 from app.services.data_service import DataService
 from app.services.product_service import ProductService
+from app.services.profile_snapshot_service import ProfileSnapshotService
 
 TESTS_DIR = Path(__file__).parent
-CONFIG_PATH = TESTS_DIR.parent / 'app' / 'config' / 'test.yaml'
+CONFIG_PATH = TESTS_DIR.parent / 'config' / 'test.yaml'
 
 @pytest_asyncio.fixture
 async def kafka_config():
@@ -29,15 +30,33 @@ async def kafka_config():
             group_id=config.kafka.group_id
     )
 
+
+@pytest.fixture
+def snapshot_repo(mocker):
+    return mocker.AsyncMock()
+
+
+@pytest.fixture
+def snapshot_service(snapshot_repo):
+    return ProfileSnapshotService(snapshot_repo)
+
+
 @pytest.fixture
 def mock_repo(mocker):
     """Возвращает асинхронный мок репозитория данных."""
     return mocker.AsyncMock()
 
 @pytest.fixture
-def test_service(mock_repo):
+def mock_snapshot_service(mocker):
+    """Мок сервиса snapshot'ов профиля."""
+    return mocker.AsyncMock()
+
+@pytest.fixture
+def test_service(mock_repo, mock_snapshot_service):
     """Возвращает DataService для unit-тестов."""
-    return DataService(data_repository=mock_repo)
+    return DataService(
+        data_repository=mock_repo, snapshot_service=mock_snapshot_service
+    )
 
 @pytest.fixture
 def mock_data_service(mocker):
@@ -53,6 +72,20 @@ def mock_product_repo(mocker):
 def product_service(mock_product_repo):
     """Сервис с подставленным мок-репозиторием."""
     return ProductService(product_repository=mock_product_repo)
+
+
+@pytest.fixture
+def snapshot_data():
+    return {
+    'id': 1,
+    'profile_id': 10,
+    'loan_id': 'loan-1',
+    'age': 30,
+    'monthly_income': 120_000,
+    'employment_type': EmploymentType.full_time,
+    'has_property': True,
+    'snapshot_date': date(2024, 1, 15),
+}
 
 
 @pytest.fixture
@@ -108,6 +141,7 @@ def test_loan_entry():
         issue_date=date(2025, 9, 15),
         term_days=30,
         interest_rate_daily = Decimal('17.6'),
+        overdue=False,
         status=StatusType.open,
         close_date=None
     )

@@ -1,0 +1,8 @@
+min_age: 18
+min_monthly_income: 10000
+disallowed_employment_types:
+  - unemployed
+
+attempts_window_hours: 24
+max_attempts_window_hours: 3
+min_income_with_property: 30000

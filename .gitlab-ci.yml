@@ -10,7 +10,7 @@ stages:
 # === БАЗОВЫЙ ШАБЛОН ДЛЯ PYTHON JOB ===
 .base:
   tags:
-    - docker
+    - dsapronov-docker
   variables:
     PYTHONPATH: ""
   before_script:
@@ -30,7 +30,7 @@ stages:
 .docker_build_base:
   stage: build
   tags:
-    - shell
+    - dsapronov-shell
   before_script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
@@ -41,7 +41,7 @@ stages:
 .docker_push_base:
   stage: push
   tags:
-    - shell
+    - dsapronov-shell
   before_script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
@@ -49,6 +49,60 @@ stages:
     - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
     - docker tag "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" "$CI_REGISTRY_IMAGE/$SERVICE_NAME:latest"
     - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:latest"
+
+# === ANTIFRAUD SERVICE ===
+antifraud_lint:
+  extends: .base
+  stage: linting
+  variables:
+    PROJECT_DIR: "services/antifraud-service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run ruff check
+
+antifraud_type:
+  extends: .base
+  stage: type-checking
+  variables:
+    PROJECT_DIR: "services/antifraud-service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run mypy src
+
+antifraud_test:
+  extends: .base
+  stage: testing
+  variables:
+    PROJECT_DIR: "services/antifraud-service"
+  script:
+    - cd $PROJECT_DIR
+    - export PYTHONPATH="$PWD/src"
+    - poetry install --no-root
+    - poetry run pytest --cov=app
+
+antifraud_build:
+  extends: .docker_build_base
+  variables:
+    SERVICE_NAME: "antifraud-service"
+    DOCKERFILE_PATH: "services/antifraud-service/Dockerfile"
+  rules:
+    - changes:
+        - "services/antifraud-service/**/*"
+      when: on_success
+
+antifraud_push:
+  extends: .docker_push_base
+  variables:
+    SERVICE_NAME: "antifraud-service"
+  needs: ["antifraud_build"]
+  rules:
+    - changes:
+        - "services/antifraud-service/**/*"
+      when: on_success
 
 # === FLOW-SELECTION SERVICE ===
 flow_selection_lint:

@@ -1,0 +1,39 @@
+app:
+  host: "0.0.0.0"
+  port: 8001
+  debug: true
+  title: "scoring-service"
+  version: "0.1.0"
+
+api:
+  data_service:
+    url: "http://data-service:8002"
+    timeout: 5
+    retries: 2
+    retry_delay: 1
+
+  antifraud_service:
+    url: "http://antifraud-service:8003"
+    timeout: 5
+    retries: 2
+    retry_delay: 1
+
+
+kafka:
+  host: "kafka"
+  port: 29092
+  timeout_ms: 2000
+  topic: "scoring_results"
+
+monitoring:
+  prometheus:
+    enabled: false
+    scrape_interval: 10
+  
+  jaeger:
+    enabled: false
+    endpoint: "http://jaeger:4318"
+
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] - %(message)s"

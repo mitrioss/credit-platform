@@ -13,12 +13,14 @@ class EventFactory:
     @staticmethod
     def _generate_loan_id(phone: str) -> str:
         """Создаёт уникальный loan_id в формате loan_{phone}_{timestamp}."""
+
         timestamp = datetime.now(UTC).strftime('%Y%m%d%H%M%S')
         return f'loan_{phone}_{timestamp}'
 
     @staticmethod
     def _generate_occurred_at() -> str:
         """Текущее время в формате ISO 8601 с миллисекундами и Z."""
+
         return (
             datetime.now(UTC)
             .isoformat(timespec='milliseconds')
@@ -28,6 +30,7 @@ class EventFactory:
     @classmethod
     def pioneer_accepted(cls, user: User, product: Product) -> dict[str, Any]:
         """Формирует событие PIONEER_ACCEPTED."""
+
         loan_id = cls._generate_loan_id(user.phone)
         occurred_at = cls._generate_occurred_at()
         issue_date = datetime.now(UTC).date()
@@ -58,6 +61,7 @@ class EventFactory:
     @classmethod
     def repeater_accepted(cls, phone: str, product: Product) -> dict[str, Any]:
         """Формирует событие REPEATER_ACCEPTED."""
+
         loan_id = cls._generate_loan_id(phone)
         occurred_at = cls._generate_occurred_at()
         issue_date = datetime.now(UTC).date()

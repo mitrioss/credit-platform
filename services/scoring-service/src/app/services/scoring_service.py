@@ -1,7 +1,10 @@
 import logging
 
 from common.core.tracing import get_tracer
-from common.exceptions.exception import UserNotFoundError
+from common.exceptions.exception import (
+    AntifraudServiceUnavailableError,
+    UserNotFoundError,
+)
 from common.schemas.product import Product
 from common.schemas.user import User
 from opentelemetry import trace
@@ -10,67 +13,72 @@ from app.api.v1.schemas.decision import DecisionResponse, DecisionType
 from app.data_sources.protocols.repository import DataRepositoryProtocol
 from app.external.kafka.events import EventFactory
 from app.external.kafka.producer import KafkaProducer
-from app.services.scoring_users import PioneerScoringService, RepeaterScoringService
+from app.services.antifraud_service import AntifraudService
+from app.services.scorer.pioneer import PioneerScorer
+from app.services.scorer.repeater import RepeaterScorer
 
 logger = logging.getLogger(__name__)
 tracer = get_tracer()
 
 class ScoringService:
-    """Верхний слой — управляет скорингом и операциями с репозиторием.
+    """Верхний слой — управляет скорингом и операциями с репозиторием."""
 
-    Args:
-        repository (DataRepositoryProtocol): Реализация протокола доступа к
-            данным пользователей.
-    """
-
-    def __init__(self, repository: DataRepositoryProtocol, producer: KafkaProducer):
-        """Инициализирует сервис скоринга с конкретным репозиторием."""
+    def __init__(
+            self,
+            repository: DataRepositoryProtocol,
+            pioneer_scorer: PioneerScorer,
+            repeater_scorer: RepeaterScorer,
+            antifraud_service: AntifraudService,
+            producer: KafkaProducer,
+    ):
         self.repository = repository
+        self.pioneer_scorer = pioneer_scorer
+        self.repeater_scorer = repeater_scorer
         self.producer = producer
+        self.antifraud_service = antifraud_service
 
     @tracer.start_as_current_span('pioneer_scoring')
     async def pioneer_scoring(
-            self, user:
-            User, products:
-            list[Product]
+            self,
+            user: User,
+            products: list[Product]
     ) -> DecisionResponse:
-        """Выполняет скоринг для новых пользователей (pioneer).
+        """Выполняет скоринг для новых пользователей (pioneer)."""
 
-        Алгоритм:
-        1. Создаёт `PioneerScoringService` и пытается подобрать продукт.
-        2. При отсутствии подходящего продукта возвращает отказ `DecisionType.rejected`.
-        3. При успешном подборе: добавляет пользователя в репозиторий, получает
-           созданный объект пользователя и записывает запись о займе.
-
-        Args:
-            user (User): DTO пользователя с необходимыми полями для скоринга.
-            products (list[Product]): Список доступных продуктовых предложений.
-
-        Returns:
-            DecisionResponse: Результат скоринга с типом решения и, при принятии,
-            выбранным продуктом.
-
-        Raises:
-            UserNotFoundError: Если после добавления пользователя полученный объект
-                не найден в репозитории (ошибка сохранения/чтения).
-        """
+        logger.info(f'[PIONEER] Start scoring for phone={user.phone}')
 
         span = trace.get_current_span()
         span.set_attribute('user.phone', user.phone)
 
-        scorer = PioneerScoringService(user, products)
-        product = scorer.score()
+        try:
+            allowed = await self.antifraud_service.check_pioneer(user)
+        except AntifraudServiceUnavailableError:
+            logger.exception(f'[PIONEER] Antifraud unavailable for {user.phone}')
+            raise
+
+        if not allowed:
+            logger.info(f'[PIONEER] Rejected by antifraud: {user.phone}')
+            return DecisionResponse(decision=DecisionType.rejected)
+
+        product = self.pioneer_scorer.score_and_select_product(user, products)
 
         span.set_attribute('product.selected', bool(product))
 
         if product:
             event = EventFactory.pioneer_accepted(user, product)
+
             try:
                 span.add_event('event_sent')
+                logger.info(f'[PIONEER] Event sent to kafka for {user.phone}')
                 await self.producer.send(event, key=user.phone)
-            except Exception as e:
-                logger.exception(f'Ошибка при отправке {user.phone}: {e}')
+
+            except Exception:
+                logger.exception(f'[PIONEER] Kafka send failed for {user.phone}')
+
             return DecisionResponse(decision=DecisionType.accepted, product=product)
+
+        logger.info(f'[PIONEER] Scoring rejected for {user.phone}')
+
         return DecisionResponse(decision=DecisionType.rejected)
 
 
@@ -80,45 +88,48 @@ class ScoringService:
             phone: str,
             products: list[Product]
     ) -> DecisionResponse:
-        """Выполняет скоринг для повторных пользователей (repeater).
+        """Выполняет скоринг для повторных пользователей (repeater)."""
 
-        Алгоритм:
-        1. Загружает пользователя по телефону; если пользователь не найден — исключение.
-        2. Получает историю займов по телефону и создаёт `RepeaterScoringService`.
-        3. Выполняет скоринг, при успехе добавляет запись о займе и возвращает
-           решение об одобрении с продуктом.
-
-        Args:
-            phone (str): Телефонный номер пользователя.
-            products (list[Product]): Список доступных продуктов.
-
-        Returns:
-            DecisionResponse: Результат скоринга.
-
-        Raises:
-            UserNotFoundError: Если пользователь по телефону не найден.
-        """
+        logger.info(f'[REPEATER] Start scoring for phone={phone}')
 
         span = trace.get_current_span()
         span.set_attribute('phone', phone)
 
         user_data = await self.repository.get_user_data(phone)
+
         if not user_data:
+            logger.warning(f'[REPEATER] User not found: {phone}')
             raise UserNotFoundError('Пользователь не найден')
 
-        user, loan_records = user_data
-        scorer = RepeaterScoringService(user, products, loan_records)
-        product = scorer.score()
+        try:
+            allowed = await self.antifraud_service.check_repeater(
+                phone,
+                user_data.profile,
+            )
+
+        except AntifraudServiceUnavailableError:
+            logger.exception(f'[REPEATER] Antifraud unavailable for {phone}')
+            raise
+
+        if not allowed:
+            return DecisionResponse(decision=DecisionType.rejected)
+
+        product = self.repeater_scorer.score_and_select_product(user_data, products)
 
         span.set_attribute('product.selected', bool(product))
 
         if product:
             event = EventFactory.repeater_accepted(phone, product)
+
             try:
                 span.add_event('event_sent')
                 await self.producer.send(event, key=phone)
-            except Exception as e:
-                logger.exception(f'Ошибка при отправке {phone}: {e}')
+
+            except Exception:
+                logger.exception(f'[REPEATER] Kafka send failed for {phone}')
+
             return DecisionResponse(decision=DecisionType.accepted, product=product)
+
+        logger.info(f'[REPEATER] Scoring rejected: {phone}')
 
         return DecisionResponse(decision=DecisionType.rejected)

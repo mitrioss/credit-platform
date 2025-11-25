@@ -52,6 +52,14 @@ class LoanEntry(BaseModel):
             examples=[Decimal('0.5'), Decimal('2.0')]
         )
     ]
+    overdue: Annotated[
+        bool,
+        Field(
+            default=False,
+            description='Процентная ставка в день, %',
+            json_schema_extra={'example': True},
+        )
+    ]
     status: Annotated[
         StatusType,
         Field(

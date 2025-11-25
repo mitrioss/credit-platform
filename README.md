@@ -1,6 +1,6 @@
 # End2End project: Кредитный скоринг и подбор продуктов
 
-Этот репозиторий содержит систему из трёх микросервисов для автоматического подбора кредитных продуктов клиентам на основе их данных. Общие модели и клиенты вынесены в пакет `services/common`.
+Этот репозиторий содержит систему из четырёх микросервисов для автоматического подбора кредитных продуктов клиентам на основе их данных. Общие модели и клиенты вынесены в пакет `services/common`.
 
 ## 🧩 Архитектура
 
@@ -11,6 +11,7 @@
 | [`flow-selection-service`](./services/flow-selection-service/) | Определяет тип клиента (`pioneer`/`repeater`) и возвращает доступные продукты | `8000` |
 | [`scoring-service`](./services/scoring-service/) | Выполняет скоринг клиентов и подбирает лучший продукт на основе правил и истории | `8001` |
 | [`data-service`](./services/data-service/) | Хранит профили пользователей и историю кредитов в PostgreSQL, предоставляет API для чтения/изменения данных | `8002` |
+| [`antifraud-service`](./services/antifraud-service/) | Проверяет заявки на признаки мошенничества по набору правил и возвращает решение `passed/rejected` | `8003` |
 | [`common`](./services/common/) | Общие схемы, клиенты и утилиты, переиспользуемые сервисами | — |
 
 
@@ -50,12 +51,13 @@
 ## ⚙️ Redis
 
 - Redis-клиент в `flow-selection-service` для кэширования кредитных продуктов; при первом запросе сервис обращается к data-service, далее данные берутся из Redis.
+- `antifraud-service` использует Redis для хранения попыток проверок с TTL.
 
 ## ☸️ Развёртывание в Kubernetes
 
 ### Helm chart'ы (рекомендуется)
 
-В каталоге `helm/` лежат готовые chart'ы для каждого сервиса. Пример установки в namespace `test`:
+В каталоге `helm/` лежат готовые chart'ы для сервисов data-service, scoring-service и flow-selection-service (для antifraud-service пока не добавлен). Пример установки в namespace `test`:
 
 ```bash
 helm upgrade --install data-service-dsapronov helm/data-service -n test
@@ -71,7 +73,7 @@ helm upgrade --install flow-selection-service-dsapronov helm/flow-selection-serv
 
 ### Ручные манифесты
 
-Каждый микросервис поставляется с набором манифестов в `services/<service>/manifest`. Каталоги содержат `ConfigMap`, `Secret`, `Deployment` и `Service`, уже подготовленные под namespace `test`, лейбл `student=dsapronov` и HTTP-пробы `/health/live`, `/health/ready`.
+Для data-service, scoring-service и flow-selection-service подготовлены манифесты в `services/<service>/manifest`. Каталоги содержат `ConfigMap`, `Secret`, `Deployment` и `Service`, уже подготовленные под namespace `test`, лейбл `student=dsapronov` и HTTP-пробы `/health/live`, `/health/ready`. Для antifraud-service пока нет готовых Kubernetes шаблонов в репозитории.
 
 ``` bash
 kubectl config set-context --current --namespace=test
@@ -144,10 +146,11 @@ docker compose up -d
 
 Эта команда запустит:
 - Zookeeper, Kafka и Kafka UI (http://localhost:8085) — со встроенными healthchecks и хранением данных в volume `kafka_data`.
-- Redis (порт `6379`) — кэш для flow-selection-service.
+- Redis (порт `6379`) — кэш для flow-selection-service и antifraud-service (TTL попыток).
 - PostgreSQL + pgAdmin (http://localhost:5050); данные БД живут в volume `postgres_data`.
 - Контейнер `migrations`, который один раз применит `alembic upgrade head` к PostgreSQL.
 - Контейнеры приложений:
+  - `antifraud-service` (http://localhost:8003)
   - `data-service` (http://localhost:8002)
   - `scoring-service` (http://localhost:8001)
   - `flow-selection-service` (http://localhost:8000)
@@ -175,6 +178,7 @@ docker compose down -v
 | `pgadmin` | Веб-интерфейс для администрирования PostgreSQL | `5050` |
 | `redis` | Кэш кредитных продуктов в flow-selection-service | `6379` |
 | `migrations` | Контейнер, прогоняющий Alembic миграции | — |
+| `antifraud-service` | Проверка заявок на мошенничество (правила + кэш в Redis) | `8003` |
 | `data-service` | API для профилей/займов, потребитель Kafka | `8002` |
 | `scoring-service` | Продюсер Kafka для результатов скоринга | `8001` |
 | `flow-selection-service` | Определяет тип клиента и возвращает продукты | `8000` |
@@ -183,6 +187,7 @@ docker compose down -v
 
 ## 🐳 Dockerfile'ы сервисов
 - `services/data-service/Dockerfile`
+- `services/antifraud-service/Dockerfile`
 - `services/scoring-service/Dockerfile`
 - `services/flow-selection-service/Dockerfile`
 
@@ -195,7 +200,7 @@ docker compose down -v
 
 ## Конфигурация
 
-Конфигурационные файлы расположены в `services/<имя сервиса>/src/app/config/`. По умолчанию используется профиль `dev.yaml`; для тестов и production подготовлены `test.yaml` и `prod.yaml`.
+Конфигурационные файлы расположены в `services/<имя сервиса>/src/app/config/` (для `antifraud-service` — в `services/antifraud-service/src/config/`). По умолчанию используется профиль `dev.yaml`; для тестов и production подготовлены `test.yaml` и `prod.yaml`.
 
 Сервисы, работающие с БД (`data-service`), ожидают переменную окружения `DATABASE_URL`. Для локальной PostgreSQL из docker-compose:
 ```bash
@@ -231,3 +236,4 @@ export DATABASE_URL_TESTS="postgresql+asyncpg://test_user:test_password@localhos
   - services/data-service/curl-data-service-examples.md
   - services/scoring-service/curl-scoring-service-examples.md
   - services/flow-selection-service/curl-flow-selection-service-examples.md
+  - services/antifraud-service/curl-antifraud-service-examples.md

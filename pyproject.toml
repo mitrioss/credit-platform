@@ -38,6 +38,7 @@ ruff = "^0.13.2"
 mypy = "^1.18.2"
 black = "^25.9.0"
 isort = "^6.1.0"
+types-pyyaml = "^6.0.12.20250915"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

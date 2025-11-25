@@ -13,36 +13,38 @@ from common.core.metrics import init_service_metrics, shutdown_service_metrics
 from common.core.tracing import (
     instrument_fastapi,
     instrument_kafka,
-    instrument_sqlalchemy,
     setup_tracing,
 )
 from common.middleware.metrics import metrics_middleware
 from fastapi import FastAPI
 
+from app.api.routers.health import health_router
+from app.api.routers.metrics import metric_router
 from app.api.v1.routers.data import data_router
-from app.api.v1.routers.health import health_router
-from app.api.v1.routers.metrics import metric_router
-from app.config.config import Config, KafkaConfig
-from app.data_sources.protocols.data_repository import UserRepositoryProtocol
-from app.data_sources.protocols.product_repository import (
-    ProductRepositoryProtocol,
-)
+from app.api.v1.routers.products import product_router
+from app.api.v1.routers.profile_snapshot import snapshot_router
+from app.config_schema import Config, KafkaConfig
 from app.data_sources.repositories.populate_repository import (
     populate_products,
     populate_repository,
 )
-from app.data_sources.repositories.postgres_repository import PostgresRepository
 from app.data_sources.repositories.product_repository import ProductRepository
-from app.data_sources.session import create_engine_and_session
+from app.data_sources.repositories.profile_snapshot_repository import (
+    ProfileSnapshotRepository,
+)
+from app.data_sources.repositories.user_repository import PostgresRepository
 from app.external.kafka.scoring_consumer import ScoringServiceConsumer
+from app.external.postgres.session import create_engine_and_session
 from app.services.data_service import DataService
 from app.services.product_service import ProductService
+from app.services.profile_snapshot_service import ProfileSnapshotService
 
 
 class State(TypedDict):
     data_service: DataService
     product_service: ProductService
     consumer: ScoringServiceConsumer
+    profile_snapshot_service: ProfileSnapshotService
 
 
 def setup_observability(config: Config) -> None:
@@ -54,25 +56,6 @@ def setup_observability(config: Config) -> None:
 
     setup_tracing(service_name, config.monitoring.jaeger.enabled)
     init_service_metrics(service_name, service_version)
-
-
-async def setup_repositories(
-    config: Config,
-) -> tuple[UserRepositoryProtocol, ProductRepositoryProtocol]:
-    """
-    Инициализирует репозитории и может заполнить их тестовыми данными.
-    """
-    engine, session_maker = create_engine_and_session(config)
-    data_repository = PostgresRepository(session_maker)
-    product_repository = ProductRepository(session_maker)
-
-    instrument_sqlalchemy(engine)
-
-    if config.app.debug:
-        await populate_repository(data_repository)
-        await populate_products(session_maker)
-
-    return data_repository, product_repository
 
 
 async def setup_consumer(
@@ -110,10 +93,18 @@ async def lifespan(
 
     setup_observability(config)
 
-    data_repository, product_repository = await setup_repositories(config)
+    engine, session_maker = create_engine_and_session(config)
+    data_repository = PostgresRepository(session_maker)
+    product_repository = ProductRepository(session_maker)
+    profile_snapshot_repository = ProfileSnapshotRepository(session_maker)
 
-    data_service = DataService(data_repository=data_repository)
     product_service = ProductService(product_repository=product_repository)
+    profile_snapshot_service = ProfileSnapshotService(profile_snapshot_repository)
+    data_service = DataService(data_repository, profile_snapshot_service)
+
+    if config.app.debug:
+        await populate_products(session_maker)
+        await populate_repository(data_repository, profile_snapshot_service)
 
     consumer = await setup_consumer(config, data_service)
 
@@ -121,9 +112,11 @@ async def lifespan(
         'data_service': data_service,
         'product_service': product_service,
         'consumer': consumer,
+        'profile_snapshot_service': profile_snapshot_service,
     }
 
     await consumer.stop()
+    await engine.dispose()
     shutdown_service_metrics()
     logger.info(f'Остановка сервиса {service_name}')
 
@@ -138,14 +131,18 @@ def create_app(config: Config) -> FastAPI:
         lifespan=partial_lifespan,
     )
 
-    instrument_fastapi(app)
-    instrument_kafka()
+    if config.monitoring.jaeger.enabled:
+        instrument_fastapi(app)
+        instrument_kafka()
 
     @app.middleware('http')
     async def add_metrics(request, call_next): # type: ignore[no-untyped-def]
         return await metrics_middleware(request, call_next, config.app.title)
 
     app.include_router(data_router)
+    app.include_router(product_router)
+    app.include_router(snapshot_router)
+
     app.include_router(health_router)
     app.include_router(metric_router)
 

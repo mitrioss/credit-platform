@@ -18,11 +18,11 @@ class FlowType(str, Enum):
 class ProductNameType(str, Enum):
     """Доступные кредитные продукты."""
 
-    MicroLoan = 'MicroLoan',
-    QuickMoney = 'QuickMoney',
-    ConsumerLoan = 'ConsumerLoan',
-    LoyaltyLoan = 'LoyaltyLoan',
-    AdvantagePlus = 'AdvantagePlus',
+    MicroLoan = 'MicroLoan'
+    QuickMoney = 'QuickMoney'
+    ConsumerLoan = 'ConsumerLoan'
+    LoyaltyLoan = 'LoyaltyLoan'
+    AdvantagePlus = 'AdvantagePlus'
     PrimeCredit = 'PrimeCredit'
 
 
@@ -31,4 +31,8 @@ class EmploymentType(str, Enum):
 
     freelance = 'freelance'
     full_time = 'full_time'
-    jobless = 'jobless'
+    unemployed = 'unemployed'
+
+class AntifraudDecisionType(str, Enum):
+    passed = 'passed'
+    rejected = 'rejected'

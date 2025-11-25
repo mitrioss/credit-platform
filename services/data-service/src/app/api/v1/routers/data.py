@@ -90,7 +90,7 @@ async def create_or_update_user_data(
         raise HTTPException(status_code=404, detail=str(e)) from e
 
     except InvalidUserDataError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e

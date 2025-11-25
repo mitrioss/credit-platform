@@ -74,6 +74,12 @@ class AntifraudService:
 
         snapshot = await self.repository.get_snapshot_by_loan_id(last_loan.loan_id)
 
+        if not snapshot:
+            logger.error(
+                f'Repeater check failed: profile_snapshot not found for phone={phone}'
+            )
+            raise UserNotFoundError(f'User with phone={phone} has no profile_snapshot')
+
         repeater_data = RepeaterData(current_profile, history, snapshot)
 
         reasons = await self.repeater_checker.check(repeater_data)

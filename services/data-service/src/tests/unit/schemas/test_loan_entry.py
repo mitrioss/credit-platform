@@ -21,6 +21,7 @@ def test_status_open_with_close_date_invalid():
             issue_date=date(2025, 9, 1),
             term_days=15,
             interest_rate_daily = Decimal('14.6'),
+            overdue=False,
             status=StatusType.open,
             close_date=date(2025, 9, 16),
         )
@@ -36,6 +37,7 @@ def test_status_closed_without_close_date_invalid():
             issue_date=date(2025, 8, 1),
             term_days=10,
             interest_rate_daily = Decimal('14.6'),
+            overdue=False,
             status=StatusType.closed,
             close_date=None,
         )
@@ -50,6 +52,7 @@ def test_status_closed_with_close_date_valid():
         issue_date=date(2025, 7, 1),
         term_days=20,
         interest_rate_daily = Decimal('14.6'),
+        overdue=False,
         status=StatusType.closed,
         close_date=date(2025, 7, 21),
     )

@@ -33,7 +33,7 @@ class DataServiceRepository:
 
         return [LoanEntry(**entry) for entry in history]
 
-    async def get_snapshot_by_loan_id(self, loan_id: str) -> ProfileSnapshot:
+    async def get_snapshot_by_loan_id(self, loan_id: str) -> ProfileSnapshot | None:
         """Получить снимок профиля по идентификатору займа из data-service.
 
         Args:
@@ -43,5 +43,8 @@ class DataServiceRepository:
         """
 
         data = await self.client.get_loan_snapshot(loan_id)
+
+        if data is None:
+            return None
 
         return ProfileSnapshot(**data)

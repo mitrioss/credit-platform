@@ -17,7 +17,7 @@ class RepositoryProtocol(Protocol):
         """
         ...
 
-    async def get_snapshot_by_loan_id(self, loan_id: str) -> ProfileSnapshot:
+    async def get_snapshot_by_loan_id(self, loan_id: str) -> ProfileSnapshot | None:
         """Возвращает снимок профиля по идентификатору займа.
         Args:
             loan_id (int): Идентификатор займа.

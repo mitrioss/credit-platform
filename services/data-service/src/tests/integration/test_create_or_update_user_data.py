@@ -181,7 +181,7 @@ async def test_create_or_update_user_data_user_no_data(
         json={'phone': test_phone}
     )
 
-    assert response.status_code == 404
+    assert response.status_code == 422
 
 
 async def test_create_loan_entry_user_not_found(

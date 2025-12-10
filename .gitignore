@@ -4,4 +4,3 @@ __pycache__
 .coverage
 .ruff_cache
 .mypy_cache
-end2end-project.code-workspace

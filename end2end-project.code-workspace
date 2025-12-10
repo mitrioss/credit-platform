@@ -1,0 +1,142 @@
+{
+  "folders": [
+    { "path": ".", "name": "root" },
+    { "path": "services/common", "name": "common" },
+    { "path": "services/flow-selection-service", "name": "flow" },
+    { "path": "services/data-service", "name": "data" },
+    { "path": "services/scoring-service", "name": "scoring" },
+    { "path": "services/antifraud-service", "name": "antifraud" },
+  ],
+
+  "settings": {
+    // Общие настройки
+    "python.defaultInterpreterPath": "./.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.testing.pytestEnabled": false,
+    "python.testing.unittestEnabled": false,
+
+    // Для подсветки и автодополнений
+    "python.analysis.extraPaths": [
+      "./services/common",
+      "./common"
+    ],
+
+    // Скрываем мусор
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.pytest_cache": true,
+      "**/.mypy_cache": true,
+      "**/.ruff_cache": true,
+      "**/.venv": true,
+      "**/.coverage": true,
+      "**/*.pyc": true,
+      "**/*.pyo": true,
+      "**/*.pyd": true
+    }
+  },
+
+  "launch": {
+    "version": "0.2.0",
+
+    "compounds": [
+      {
+        "name": "🚀 Run All Services",
+        "configurations": [
+          "FastAPI: data-service",
+          "FastAPI: flow-selection-service",
+          "FastAPI: scoring-service"
+        ]
+      },
+      {
+        "name": "🧪 Run All Tests",
+        "configurations": [
+          "Pytest: data-service",
+          "Pytest: flow-selection-service",
+          "Pytest: scoring-service"
+        ]
+      }
+    ],
+
+    "configurations": [
+      // 🌐 ---- СЕРВИСЫ ----
+      {
+        "name": "FastAPI: data-service",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder:data-service}/src/app/service.py",
+        "args": [
+          "-c",
+          "${workspaceFolder:data-service}/src/app/config/dev.yaml"
+        ],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:data-service}/src",
+          "DATABASE_URL": "postgresql+asyncpg://shift_user:shift_password@localhost:5432/data_service"
+        },
+        "cwd": "${workspaceFolder:data-service}"
+      },
+      {
+        "name": "FastAPI: flow-selection-service",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder:flow-selection-service}/src/app/service.py",
+        "args": [
+          "-c",
+          "${workspaceFolder:flow-selection-service}/src/app/config/dev.yaml"
+        ],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:flow-selection-service}/src"
+        },
+        "cwd": "${workspaceFolder:flow-selection-service}"
+      },
+      {
+        "name": "FastAPI: scoring-service",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder:scoring-service}/src/app/service.py",
+        "args": [
+          "-c",
+          "${workspaceFolder:scoring-service}/src/app/config/dev.yaml"
+        ],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:scoring-service}/src"
+        },
+        "cwd": "${workspaceFolder:scoring-service}"
+      },
+
+      // 🧪 ---- ТЕСТЫ ----
+      {
+        "name": "Pytest: data-service",
+        "type": "python",
+        "request": "launch",
+        "module": "pytest",
+        "args": ["-v", "src/tests"],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:data-service}/src"
+        },
+        "cwd": "${workspaceFolder:data-service}"
+      },
+      {
+        "name": "Pytest: flow-selection-service",
+        "type": "python",
+        "request": "launch",
+        "module": "pytest",
+        "args": ["-v", "src/tests"],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:flow-selection-service}/src"
+        },
+        "cwd": "${workspaceFolder:flow-selection-service}"
+      },
+      {
+        "name": "Pytest: scoring-service",
+        "type": "python",
+        "request": "launch",
+        "module": "pytest",
+        "args": ["-v", "src/tests"],
+        "env": {
+          "PYTHONPATH": "${workspaceFolder:scoring-service}/src"
+        },
+        "cwd": "${workspaceFolder:scoring-service}"
+      }
+    ]
+  }
+}
